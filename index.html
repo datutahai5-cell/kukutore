@@ -92,10 +92,6 @@
         </button>
       </nav>
 
-      <!-- サウンド切替ボタン -->
-      <button id="sound-toggle-btn" onclick="toggleSound()" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 transition flex items-center justify-center w-10 h-10" title="効果音ON/OFF">
-        <i id="sound-icon" class="fa-solid fa-volume-high text-sky-500"></i>
-      </button>
     </div>
   </header>
 
@@ -503,8 +499,7 @@
       PLAYERS: 'kuku81_players_v1',
       CURRENT_PLAYER: 'kuku81_current_player_v1',
       HISTORY: 'kuku81_history_v1',
-      GAS_URL: 'kuku81_gas_url_v1',
-      SOUND: 'kuku81_sound_v1'
+      GAS_URL: 'kuku81_gas_url_v1'
     };
 
     let state = {
@@ -512,7 +507,6 @@
       currentPlayer: '',
       history: [],
       gasUrl: '',
-      soundOn: true,
       orderMode: 'shuffle', // 'shuffle' | 'sequential'
       lastMode: 'all81',
       // ゲーム進行状態
@@ -531,65 +525,6 @@
       }
     };
 
-    // Web Audio API（効果音）
-    let audioCtx = null;
-    function playTone(type) {
-      if (!state.soundOn) return;
-      try {
-        if (!audioCtx) {
-          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        }
-        if (audioCtx.state === 'suspended') {
-          audioCtx.resume();
-        }
-        const now = audioCtx.currentTime;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-
-        if (type === 'correct') {
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(660, now);
-          osc.frequency.setValueAtTime(880, now + 0.08);
-          gain.gain.setValueAtTime(0.18, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
-          osc.start(now);
-          osc.stop(now + 0.25);
-        } else if (type === 'wrong') {
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(220, now);
-          osc.frequency.setValueAtTime(175, now + 0.12);
-          gain.gain.setValueAtTime(0.2, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
-          osc.start(now);
-          osc.stop(now + 0.3);
-        } else if (type === 'tap') {
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(520, now);
-          gain.gain.setValueAtTime(0.06, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
-          osc.start(now);
-          osc.stop(now + 0.05);
-        } else if (type === 'clear') {
-          const notes = [523.25, 659.25, 783.99, 1046.5];
-          notes.forEach((freq, i) => {
-            const o = audioCtx.createOscillator();
-            const g = audioCtx.createGain();
-            o.type = 'sine';
-            o.frequency.setValueAtTime(freq, now + i * 0.1);
-            g.gain.setValueAtTime(0.15, now + i * 0.1);
-            g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.1 + 0.35);
-            o.connect(g);
-            g.connect(audioCtx.destination);
-            o.start(now + i * 0.1);
-            o.stop(now + i * 0.1 + 0.35);
-          });
-        }
-      } catch (e) {
-        // 音声再生エラーは無視
-      }
-    }
 
     // ============================================================
     // 初期化・保存読み込み
@@ -613,8 +548,6 @@
       }
 
       state.gasUrl = localStorage.getItem(STORAGE_KEYS.GAS_URL) || '';
-      const s = localStorage.getItem(STORAGE_KEYS.SOUND);
-      state.soundOn = s !== 'off';
     }
 
     function saveState() {
@@ -622,14 +555,12 @@
       localStorage.setItem(STORAGE_KEYS.CURRENT_PLAYER, state.currentPlayer);
       localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(state.history));
       localStorage.setItem(STORAGE_KEYS.GAS_URL, state.gasUrl);
-      localStorage.setItem(STORAGE_KEYS.SOUND, state.soundOn ? 'on' : 'off');
     }
 
     window.addEventListener('DOMContentLoaded', () => {
       loadState();
       renderDanButtons();
       renderPlayers();
-      updateSoundUI();
       updateGasStatusUI();
       switchTab('play');
       // キーボードイベント登録
@@ -658,20 +589,6 @@
       } else if (tab === 'play') {
         updateWeakCountUI();
       }
-    }
-
-    function toggleSound() {
-      state.soundOn = !state.soundOn;
-      saveState();
-      updateSoundUI();
-      if (state.soundOn) playTone('tap');
-    }
-
-    function updateSoundUI() {
-      const icon = document.getElementById('sound-icon');
-      icon.className = state.soundOn
-        ? 'fa-solid fa-volume-high text-sky-500'
-        : 'fa-solid fa-volume-xmark text-slate-400';
     }
 
     function showToast(message, type = 'info') {
@@ -738,7 +655,6 @@
     function selectPlayer(name) {
       state.currentPlayer = name;
       saveState();
-      playTone('tap');
       renderPlayers();
     }
 
@@ -756,7 +672,6 @@
       state.currentPlayer = name;
       saveState();
       input.value = '';
-      playTone('tap');
       renderPlayers();
       showToast(`「${name}」さんを追加しました！`, 'success');
     }
@@ -818,7 +733,6 @@
         seq.className = 'px-3 py-1.5 rounded-xl bg-white text-sky-600 shadow-sm transition';
         shuf.className = 'px-3 py-1.5 rounded-xl text-slate-500 hover:text-slate-700 transition';
       }
-      playTone('tap');
     }
 
     function shuffleArray(arr) {
@@ -882,7 +796,6 @@
       document.getElementById('game-mode-label').textContent = `${label}（${state.orderMode === 'shuffle' ? 'シャッフル' : 'じゅんばん'}）`;
       document.getElementById('game-player-label').textContent = state.currentPlayer;
 
-      playTone('tap');
       renderCurrentQuestion();
       startTimer();
     }
@@ -927,14 +840,12 @@
       if (state.game.inputStr.length >= 2) return;
       state.game.inputStr += num;
       document.getElementById('q-input').textContent = state.game.inputStr;
-      playTone('tap');
     }
 
     function pressBackspace() {
       if (!state.game.active || state.game.isLocked) return;
       state.game.inputStr = state.game.inputStr.slice(0, -1);
       document.getElementById('q-input').textContent = state.game.inputStr;
-      playTone('tap');
     }
 
     function submitAnswer() {
@@ -953,7 +864,6 @@
 
       if (userAns === correctAns) {
         g.correctCount++;
-        playTone('correct');
         content.innerHTML = `<div class="text-emerald-500 text-8xl font-extrabold leading-none">○</div>`;
         overlay.classList.remove('hidden');
         setTimeout(() => {
@@ -963,7 +873,6 @@
       } else {
         const key = `${q.a}×${q.b}`;
         if (!g.mistakes.includes(key)) g.mistakes.push(key);
-        playTone('wrong');
         card.classList.add('animate-shake');
         content.innerHTML = `
           <div class="text-rose-500 text-7xl font-extrabold leading-none">×</div>
@@ -1035,7 +944,6 @@
       const accuracy = Math.round((correct / total) * 100);
       const orderText = state.orderMode === 'shuffle' ? 'シャッフル' : 'じゅんばん';
 
-      playTone('clear');
 
       const record = {
         id: Date.now().toString(),
