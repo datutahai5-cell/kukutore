@@ -223,7 +223,7 @@
           <div id="feedback-overlay" class="hidden absolute inset-0 flex items-center justify-center bg-white/85 z-10 pointer-events-none">
             <div id="feedback-content" class="animate-pop"></div>
           </div>
-          <!-- カウントダウン（段を選んだとき） -->
+          <!-- カウントダウン -->
           <div id="countdown-overlay" class="hidden absolute inset-0 flex items-center justify-center bg-white z-20">
             <div id="countdown-number" class="text-8xl font-extrabold text-sky-500 animate-pop">3</div>
           </div>
@@ -803,11 +803,7 @@
       document.getElementById('game-player-label').textContent = state.currentPlayer;
 
       renderCurrentQuestion();
-      if (mode.startsWith('dan-')) {
-        runCountdown();
-      } else {
-        startTimer();
-      }
+      runCountdown();
     }
 
     function runCountdown() {
