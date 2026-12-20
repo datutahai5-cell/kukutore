@@ -129,7 +129,7 @@
         </button>
         <button id="tab-btn-settings" onclick="switchTab('settings')" class="tab-btn px-3 sm:px-4 py-2 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-1.5 transition">
           <i class="fa-solid fa-table"></i>
-          <span>シート設定</span>
+          <span>設定</span>
           <span id="sheet-status-dot" class="w-2 h-2 rounded-full bg-slate-300" title="未設定"></span>
         </button>
       </nav>
@@ -491,6 +491,11 @@
           </div>
           <div id="gas-status-message" class="text-xs font-bold mt-2"></div>
           <button onclick="changeTeacherPin()" class="mt-3 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs">先生用暗証番号を変更する</button>
+          <div class="mt-6 pt-4 border-t-2 border-rose-100">
+            <div class="text-sm font-extrabold text-rose-600 mb-1">データの初期化</div>
+            <p class="text-xs text-slate-500 mb-3">スプレッドシートに入っているデータを全て消します（名簿番号・暗証番号・コイン・記録すべて）。年度の切り替えなどに使ってください。元に戻せません。</p>
+            <button onclick="resetAllData()" class="btn-3d px-5 py-2.5 rounded-2xl bg-rose-500 hover:bg-rose-400 text-white font-bold text-sm shadow-[0_3px_0_0_#be123c]">全データを初期化する</button>
+          </div>
         </div>
       </div>
 
@@ -524,6 +529,7 @@ function doPost(e) {
     if (data.action === &#x27;register&#x27;) return register_(data);
     if (data.action === &#x27;login&#x27;) return login_(data);
     if (data.action === &#x27;save&#x27;) return save_(data);
+    if (data.action === &#x27;resetAll&#x27;) return resetAll_(data);
     return record_(data);
   } catch (err) {
     return out_({ ok: false, message: err.toString() });
@@ -610,6 +616,17 @@ function record_(data) {
     (data.mistakes || []).join(&#x27;, &#x27;)
   ]);
   return out_({ ok: true, status: &#x27;ok&#x27; });
+}
+
+function resetAll_(data) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  [&#x27;users&#x27;, &#x27;記録&#x27;].forEach(function (name) {
+    var sheet = ss.getSheetByName(name);
+    if (sheet &amp;&amp; sheet.getLastRow() &gt; 1) {
+      sheet.deleteRows(2, sheet.getLastRow() - 1);
+    }
+  });
+  return out_({ ok: true });
 }
 </pre>
         </div>
@@ -804,7 +821,7 @@ function record_(data) {
       const pin = document.getElementById('login-pin').value.trim();
       if (!num || num < 1 || num > 99) { loginError('名簿番号を入れてね'); return null; }
       if (!/^\d{4}$/.test(pin)) { loginError('暗証番号は数字4けたで入れてね'); return null; }
-      if (!state.gasUrl) { loginError('先生の設定（シート設定）がまだ終わっていません'); return null; }
+      if (!state.gasUrl) { loginError('先生の設定がまだ終わっていません'); return null; }
       return { num, pin };
     }
 
@@ -939,9 +956,9 @@ function record_(data) {
       document.getElementById('teacher-pin-title').textContent =
         mode === 'set' ? '先生用暗証番号を決めてください' : '先生用暗証番号';
       document.getElementById('teacher-pin-message').textContent =
-        mode === 'set' ? 'シート設定を開くときの暗証番号（数字4〜8けた）を決めてください'
+        mode === 'set' ? '設定を開くときの暗証番号（数字4〜8けた）を決めてください'
         : mode === 'change' ? '新しい暗証番号（数字4〜8けた）を入れてください'
-        : 'シート設定は先生用です。暗証番号を入れてください';
+        : '設定は先生用です。暗証番号を入れてください';
       document.getElementById('teacher-pin-input').value = '';
       document.getElementById('teacher-pin-modal').classList.remove('hidden');
       setTimeout(() => document.getElementById('teacher-pin-input').focus(), 50);
@@ -968,6 +985,25 @@ function record_(data) {
         switchTab('settings');
       } else {
         showToast('暗証番号がちがいます', 'error');
+      }
+    }
+
+    async function resetAllData() {
+      if (!state.gasUrl) { showToast('GAS WebアプリURLが未設定です', 'error'); return; }
+      if (!confirm('スプレッドシートの全データ（名簿番号・暗証番号・コイン・記録）を消します。よろしいですか？')) return;
+      if (!confirm('本当に消しますか？ 元に戻せません。')) return;
+      try {
+        const res = await gasPost({ action: 'resetAll' });
+        if (res && res.ok) {
+          state.coins = {}; state.danClears = {}; state.stats = {}; state.bests = {}; state.weak = {};
+          state.history = []; state.players = [];
+          saveState(); renderPlayers(); renderDanButtons(); updateCoinUI(); updateWeakCountUI();
+          showToast('初期化しました', 'success');
+        } else {
+          showToast('初期化できませんでした。コード.gsを新しいものに貼り替えて再デプロイしてください', 'error');
+        }
+      } catch (e) {
+        showToast('初期化できませんでした。コード.gsを新しいものに貼り替えて再デプロイしてください', 'error');
       }
     }
 
