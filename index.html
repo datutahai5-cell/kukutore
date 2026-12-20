@@ -57,6 +57,34 @@
       background: #94a3b8;
       border-radius: 4px;
     }
+    .check-green {
+      background-color: #ffffff;
+      background-image:
+        linear-gradient(45deg, #c9f2c9 25%, transparent 25%, transparent 75%, #c9f2c9 75%),
+        linear-gradient(45deg, #c9f2c9 25%, transparent 25%, transparent 75%, #c9f2c9 75%);
+      background-size: 56px 56px;
+      background-position: 0 0, 28px 28px;
+    }
+    .check-blue {
+      background-color: #ffffff;
+      background-image:
+        linear-gradient(45deg, #cfe6fb 25%, transparent 25%, transparent 75%, #cfe6fb 75%),
+        linear-gradient(45deg, #cfe6fb 25%, transparent 25%, transparent 75%, #cfe6fb 75%);
+      background-size: 56px 56px;
+      background-position: 0 0, 28px 28px;
+    }
+    .logo-text {
+      color: #ff8a2a;
+      -webkit-text-stroke: 3px #7c2d12;
+      paint-order: stroke fill;
+      text-shadow: 0 4px 0 #ffffff, 0 8px 14px rgba(0,0,0,0.18);
+    }
+    .title-text {
+      color: #3d9be9;
+      -webkit-text-stroke: 2px #ffffff;
+      paint-order: stroke fill;
+      text-shadow: 0 3px 0 rgba(255,255,255,0.9), 0 6px 12px rgba(0,0,0,0.15);
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -104,8 +132,73 @@
     <!-- ==================== 1. チャレンジタブ ==================== -->
     <section id="view-play" class="space-y-5">
 
-      <!-- 1-A. セットアップ画面（プレイヤー選択＆モード選択） -->
-      <div id="play-setup" class="space-y-5">
+
+      <!-- 1-A0. トップ画面 -->
+      <div id="play-top" class="check-green rounded-3xl border-4 border-white shadow-md px-4 py-10 sm:py-14 text-center">
+        <div class="text-2xl sm:text-4xl font-extrabold text-slate-700" style="text-shadow:0 2px 0 #fff;">かけざんマスター</div>
+        <div class="logo-text text-7xl sm:text-8xl font-extrabold tracking-tight my-4">九九トレ</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl mx-auto mt-8">
+          <button onclick="showDanPractice()" class="btn-3d rounded-3xl bg-red-500 hover:bg-red-400 text-white border-4 border-white shadow-[0_6px_0_0_#b91c1c] py-6 px-4">
+            <div class="text-3xl sm:text-4xl font-extrabold">段のれんしゅう</div>
+            <div class="text-sm font-bold mt-2 opacity-90">クリアでコイン10まい</div>
+          </button>
+          <button onclick="showChallenge()" class="btn-3d rounded-3xl bg-sky-500 hover:bg-sky-400 text-white border-4 border-white shadow-[0_6px_0_0_#0369a1] py-6 px-4">
+            <div class="text-3xl sm:text-4xl font-extrabold">チャレンジ</div>
+            <div class="text-sm font-bold mt-2 opacity-90">＆ボーナス（1回コイン30まい）</div>
+          </button>
+        </div>
+        <button onclick="showDanPractice()" class="mt-8 text-base sm:text-lg font-extrabold text-slate-700 bg-white/80 rounded-full px-5 py-2 shadow-sm">
+          プレイヤー：<span class="top-player-name text-sky-600"></span>　🪙 × <span class="coin-count">0</span>
+        </button>
+      </div>
+
+      <!-- 1-A1. チャレンジ＆ボーナス画面 -->
+      <div id="play-challenge" class="hidden check-blue rounded-3xl border-4 border-white shadow-md px-4 py-6 sm:py-8">
+        <div class="flex items-center justify-between gap-2 mb-4">
+          <button onclick="showTop()" class="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-600 font-bold text-xs shadow-sm border border-slate-200 flex items-center gap-1">
+            <i class="fa-solid fa-chevron-left"></i> もどる
+          </button>
+          <div class="font-extrabold text-slate-700 bg-white px-3 py-1 rounded-xl shadow-sm border border-slate-200 text-sm">🪙 × <span class="coin-count">0</span></div>
+        </div>
+        <div class="title-text text-4xl sm:text-6xl font-extrabold text-center mb-6">チャレンジ＆ボーナス</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-3xl mx-auto">
+          <button onclick="startChallenge('all81')" class="btn-3d rounded-3xl bg-red-400 hover:bg-red-300 text-white border-4 border-white shadow-[0_5px_0_0_#b91c1c] py-5 px-4 text-center">
+            <div class="text-2xl sm:text-3xl font-extrabold">九九81チャレンジ</div>
+            <div class="text-sm font-bold mt-1 opacity-90">全81問タイムアタック　🪙30</div>
+          </button>
+          <button id="weak-mode-btn" onclick="startChallenge('weak')" class="btn-3d rounded-3xl bg-orange-400 hover:bg-orange-300 text-white border-4 border-white shadow-[0_5px_0_0_#c2410c] py-5 px-4 text-center disabled:opacity-50 disabled:cursor-not-allowed">
+            <div class="text-2xl sm:text-3xl font-extrabold">苦手克服</div>
+            <div id="weak-count-label" class="text-sm font-bold mt-1 opacity-90">まちがえた問題：0もん</div>
+            <div class="text-xs font-bold opacity-90">🪙30</div>
+          </button>
+          <div class="rounded-3xl bg-yellow-300 text-white border-4 border-white py-5 px-4 text-center opacity-80">
+            <div class="text-2xl sm:text-3xl font-extrabold">聞いて九九</div>
+            <div class="text-2xl mt-1">🔒 じゅんび中</div>
+          </div>
+          <div class="rounded-3xl bg-green-400 text-white border-4 border-white py-5 px-4 text-center opacity-80">
+            <div class="text-2xl sm:text-3xl font-extrabold">アレイ図九九</div>
+            <div class="text-2xl mt-1">🔒 じゅんび中</div>
+          </div>
+          <div class="rounded-3xl bg-teal-300 text-white border-4 border-white py-5 px-4 text-center opacity-80">
+            <div class="text-2xl sm:text-3xl font-extrabold">虫食い九九</div>
+            <div class="text-2xl mt-1">🔒 じゅんび中</div>
+          </div>
+          <div class="rounded-3xl bg-blue-400 text-white border-4 border-white py-5 px-4 text-center opacity-80">
+            <div class="text-2xl sm:text-3xl font-extrabold">答えから九九</div>
+            <div class="text-2xl mt-1">🔒 じゅんび中</div>
+          </div>
+        </div>
+        <div class="text-center text-sm font-bold text-slate-600 mt-6">段のれんしゅうをクリアするとコインが10まいもらえるよ</div>
+      </div>
+
+      <!-- 1-A. 段のれんしゅう画面（プレイヤー選択＆段選択） -->
+      <div id="play-setup" class="hidden space-y-5">
+        <div class="flex items-center justify-between gap-2">
+          <button onclick="showTop()" class="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-600 font-bold text-xs shadow-sm border border-slate-200 flex items-center gap-1">
+            <i class="fa-solid fa-chevron-left"></i> トップにもどる
+          </button>
+          <div class="font-extrabold text-slate-700 bg-white px-3 py-1 rounded-xl shadow-sm border border-slate-200 text-sm">🪙 × <span class="coin-count">0</span></div>
+        </div>
         <!-- プレイヤー選択カード -->
         <div class="bg-white rounded-3xl p-4 sm:p-6 shadow-sm border border-sky-100">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -142,7 +235,7 @@
               <span class="w-8 h-8 rounded-full bg-emerald-100 text-emerald-500 flex items-center justify-center text-sm">
                 <i class="fa-solid fa-gamepad"></i>
               </span>
-              2. コースをえらんでスタート！
+              2. 段をえらんでスタート！（クリアでコイン10まい）
             </h2>
 
             <!-- 出題順序トグル -->
@@ -154,31 +247,6 @@
                 <i class="fa-solid fa-arrow-down-1-9 mr-1"></i>じゅんばん
               </button>
             </div>
-          </div>
-
-          <!-- メインチャレンジ（九九81・苦手克服） -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
-            <button onclick="startGame('all81')" class="btn-3d w-full p-5 rounded-3xl bg-gradient-to-br from-orange-400 to-amber-400 hover:from-orange-300 hover:to-amber-300 text-white shadow-[0_5px_0_0_#d97706] flex items-center justify-between text-left">
-              <div>
-                <div class="text-xs font-bold bg-white/25 inline-block px-2.5 py-0.5 rounded-full mb-1">全81問タイムアタック</div>
-                <div class="text-2xl font-extrabold tracking-tight">九九81 チャレンジ</div>
-                <div class="text-xs opacity-90 mt-1">1×1 〜 9×9 のぜんぶに挑戦！</div>
-              </div>
-              <div class="text-4xl opacity-90 pr-1">
-                <i class="fa-solid fa-trophy"></i>
-              </div>
-            </button>
-
-            <button id="weak-mode-btn" onclick="startGame('weak')" class="btn-3d w-full p-5 rounded-3xl bg-gradient-to-br from-rose-400 to-pink-400 hover:from-rose-300 hover:to-pink-300 text-white shadow-[0_5px_0_0_#e11d48] flex items-center justify-between text-left disabled:opacity-50 disabled:cursor-not-allowed">
-              <div>
-                <div class="text-xs font-bold bg-white/25 inline-block px-2.5 py-0.5 rounded-full mb-1">ふくしゅうコース</div>
-                <div class="text-2xl font-extrabold tracking-tight">苦手克服モード</div>
-                <div id="weak-count-label" class="text-xs opacity-90 mt-1">まちがえた問題：0もん</div>
-              </div>
-              <div class="text-4xl opacity-90 pr-1">
-                <i class="fa-solid fa-heart-pulse"></i>
-              </div>
-            </button>
           </div>
 
           <!-- 段別チャレンジ（1〜9の段） -->
@@ -293,6 +361,8 @@
             </div>
           </div>
 
+          <div id="res-coin" class="hidden text-lg font-extrabold text-amber-600 mb-4"></div>
+
           <!-- スプレッドシート送信ステータス -->
           <div id="res-sync-badge" class="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold mb-6 bg-slate-100 text-slate-600">
             <i class="fa-solid fa-cloud-arrow-up"></i>
@@ -313,7 +383,7 @@
               <i class="fa-solid fa-rotate-right"></i> もういちど挑戦
             </button>
             <button onclick="backToSetup()" class="btn-3d flex-1 px-6 py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold shadow-[0_4px_0_0_#cbd5e1] flex items-center justify-center gap-2">
-              <i class="fa-solid fa-list"></i> コースをえらぶ
+              <i class="fa-solid fa-list"></i> トップにもどる
             </button>
           </div>
         </div>
@@ -503,7 +573,8 @@
       PLAYERS: 'kuku81_players_v1',
       CURRENT_PLAYER: 'kuku81_current_player_v1',
       HISTORY: 'kuku81_history_v1',
-      GAS_URL: 'kuku81_gas_url_v1'
+      GAS_URL: 'kuku81_gas_url_v1',
+      COINS: 'kuku81_coins_v1'
     };
 
     let state = {
@@ -511,6 +582,7 @@
       currentPlayer: '',
       history: [],
       gasUrl: '',
+      coins: {},
       orderMode: 'shuffle', // 'shuffle' | 'sequential'
       lastMode: 'all81',
       // ゲーム進行状態
@@ -553,6 +625,12 @@
       }
 
       state.gasUrl = localStorage.getItem(STORAGE_KEYS.GAS_URL) || '';
+      try {
+        const c = JSON.parse(localStorage.getItem(STORAGE_KEYS.COINS));
+        state.coins = (c && typeof c === 'object') ? c : {};
+      } catch {
+        state.coins = {};
+      }
     }
 
     function saveState() {
@@ -560,6 +638,7 @@
       localStorage.setItem(STORAGE_KEYS.CURRENT_PLAYER, state.currentPlayer);
       localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(state.history));
       localStorage.setItem(STORAGE_KEYS.GAS_URL, state.gasUrl);
+      localStorage.setItem(STORAGE_KEYS.COINS, JSON.stringify(state.coins));
     }
 
     window.addEventListener('DOMContentLoaded', () => {
@@ -575,6 +654,55 @@
     // ============================================================
     // タブ切り替え・共通UI
     // ============================================================
+    function getCoins() {
+      return state.coins[state.currentPlayer] || 0;
+    }
+
+    function updateCoinUI() {
+      document.querySelectorAll('.coin-count').forEach(el => { el.textContent = getCoins(); });
+      document.querySelectorAll('.top-player-name').forEach(el => { el.textContent = state.currentPlayer; });
+    }
+
+    function showTop() {
+      document.getElementById('play-top').classList.remove('hidden');
+      document.getElementById('play-challenge').classList.add('hidden');
+      document.getElementById('play-setup').classList.add('hidden');
+      document.getElementById('play-active').classList.add('hidden');
+      document.getElementById('play-result').classList.add('hidden');
+      updateCoinUI();
+      updateWeakCountUI();
+    }
+
+    function showDanPractice() {
+      document.getElementById('play-top').classList.add('hidden');
+      document.getElementById('play-challenge').classList.add('hidden');
+      document.getElementById('play-setup').classList.remove('hidden');
+      updateCoinUI();
+    }
+
+    function showChallenge() {
+      document.getElementById('play-top').classList.add('hidden');
+      document.getElementById('play-setup').classList.add('hidden');
+      document.getElementById('play-challenge').classList.remove('hidden');
+      updateCoinUI();
+      updateWeakCountUI();
+    }
+
+    function startChallenge(mode) {
+      if (mode === 'weak' && getWeakQuestionsForCurrentPlayer().length === 0) {
+        showToast('まちがえた問題がありません！', 'info');
+        return;
+      }
+      if (getCoins() < 30) {
+        showToast('コインがたりないよ。段のれんしゅうでコインをあつめよう！', 'info');
+        return;
+      }
+      state.coins[state.currentPlayer] = getCoins() - 30;
+      saveState();
+      updateCoinUI();
+      startGame(mode);
+    }
+
     function switchTab(tab) {
       ['play', 'history', 'settings'].forEach(t => {
         document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
@@ -593,6 +721,7 @@
         document.getElementById('gas-url-input').value = state.gasUrl;
       } else if (tab === 'play') {
         updateWeakCountUI();
+        updateCoinUI();
       }
     }
 
@@ -655,6 +784,7 @@
       });
       document.getElementById('current-player-badge').textContent = state.currentPlayer;
       updateWeakCountUI();
+      updateCoinUI();
     }
 
     function selectPlayer(name) {
@@ -795,6 +925,8 @@
         isLocked: false
       };
 
+      document.getElementById('play-top').classList.add('hidden');
+      document.getElementById('play-challenge').classList.add('hidden');
       document.getElementById('play-setup').classList.add('hidden');
       document.getElementById('play-result').classList.add('hidden');
       document.getElementById('play-active').classList.remove('hidden');
@@ -972,14 +1104,15 @@
     }
 
     function backToSetup() {
-      document.getElementById('play-active').classList.add('hidden');
-      document.getElementById('play-result').classList.add('hidden');
-      document.getElementById('play-setup').classList.remove('hidden');
-      updateWeakCountUI();
+      showTop();
     }
 
     function retryLastMode() {
-      startGame(state.lastMode);
+      if (state.lastMode.startsWith('dan-')) {
+        startGame(state.lastMode);
+      } else {
+        startChallenge(state.lastMode);
+      }
     }
 
     // ============================================================
@@ -1010,7 +1143,16 @@
       };
 
       state.history.unshift(record);
+      const coinEl = document.getElementById('res-coin');
+      if (state.game.mode.startsWith('dan-')) {
+        state.coins[state.currentPlayer] = getCoins() + 10;
+        coinEl.textContent = `🪙 コイン10まいゲット！（いま ${getCoins()}まい）`;
+        coinEl.classList.remove('hidden');
+      } else {
+        coinEl.classList.add('hidden');
+      }
       saveState();
+      updateCoinUI();
 
       // 結果画面表示
       document.getElementById('play-active').classList.add('hidden');
