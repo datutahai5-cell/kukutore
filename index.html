@@ -161,9 +161,14 @@
             <div class="text-sm font-bold mt-2 opacity-90">＆ボーナス（1回コイン30まい）</div>
           </button>
         </div>
-        <button onclick="showDanPractice()" class="mt-8 text-base sm:text-lg font-extrabold text-slate-700 bg-white/80 rounded-full px-5 py-2 shadow-sm">
-          プレイヤー：<span class="top-player-name text-sky-600"></span>　🪙 × <span class="coin-count">0</span>
-        </button>
+        <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
+          <button onclick="showDanPractice()" class="text-base sm:text-lg font-extrabold text-slate-700 bg-white/80 rounded-full px-5 py-2 shadow-sm">
+            プレイヤー：<span class="top-player-name text-sky-600"></span>　🪙 × <span class="coin-count">0</span>
+          </button>
+          <button onclick="confirmReset()" class="btn-3d text-base sm:text-lg font-extrabold text-white bg-slate-500 hover:bg-slate-400 rounded-full px-5 py-2 shadow-[0_3px_0_0_#334155]">
+            <i class="fa-solid fa-rotate-left"></i> リセット
+          </button>
+        </div>
       </div>
 
       <!-- 1-A1. チャレンジ＆ボーナス画面 -->
@@ -647,6 +652,21 @@
     function updateCoinUI() {
       document.querySelectorAll('.coin-count').forEach(el => { el.textContent = getCoins(); });
       document.querySelectorAll('.top-player-name').forEach(el => { el.textContent = state.currentPlayer; });
+    }
+
+    function confirmReset() {
+      openModal('リセットしますか？',
+        `「${state.currentPlayer}」のコイン・ランプ・記録が全部消えます。よろしいですか？`,
+        () => {
+          delete state.coins[state.currentPlayer];
+          delete state.danClears[state.currentPlayer];
+          state.history = state.history.filter(h => h.player !== state.currentPlayer);
+          saveState();
+          updateCoinUI();
+          updateWeakCountUI();
+          renderDanButtons();
+          showToast('リセットしました', 'success');
+        }, 'リセットする');
     }
 
     function showTop() {
