@@ -147,8 +147,27 @@
     <section id="view-play" class="space-y-5">
 
 
+      <!-- 1-A-1. ログイン画面 -->
+      <div id="play-login" class="check-green rounded-3xl border-4 border-white shadow-md px-4 py-10 sm:py-14 text-center">
+        <div class="text-2xl sm:text-4xl font-extrabold text-slate-700" style="text-shadow:0 2px 0 #fff;">かけざんマスター</div>
+        <div class="logo-text text-7xl sm:text-8xl font-extrabold tracking-tight my-4">九九トレ</div>
+        <div class="max-w-sm mx-auto bg-white/90 rounded-3xl p-5 shadow-md space-y-3">
+          <label class="block text-left font-extrabold text-slate-700">名簿番号</label>
+          <input id="login-number" type="number" inputmode="numeric" min="1" max="99" placeholder="れい：3"
+            class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 focus:border-sky-400 focus:outline-none text-2xl font-extrabold text-center bg-slate-50">
+          <label class="block text-left font-extrabold text-slate-700">暗証番号（数字4けた）</label>
+          <input id="login-pin" type="password" inputmode="numeric" maxlength="4" placeholder="●●●●"
+            class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 focus:border-sky-400 focus:outline-none text-2xl font-extrabold text-center bg-slate-50">
+          <div id="login-error" class="hidden text-sm font-extrabold text-rose-500"></div>
+          <button onclick="doLogin()" class="btn-3d w-full py-3.5 rounded-2xl bg-sky-500 hover:bg-sky-400 text-white font-extrabold text-xl shadow-[0_4px_0_0_#0284c7]">ログイン</button>
+          <button onclick="doRegister()" class="btn-3d w-full py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-white font-extrabold text-xl shadow-[0_4px_0_0_#059669]">はじめての人は とうろく</button>
+          <button onclick="playAsGuest()" class="w-full py-2 text-sm font-bold text-slate-500 underline">ログインしないであそぶ</button>
+        </div>
+        <div class="text-xs font-bold text-slate-600 mt-4">名前は保存されません。名簿番号と暗証番号だけで使えます。</div>
+      </div>
+
       <!-- 1-A0. トップ画面 -->
-      <div id="play-top" class="check-green rounded-3xl border-4 border-white shadow-md px-4 py-10 sm:py-14 text-center">
+      <div id="play-top" class="hidden check-green rounded-3xl border-4 border-white shadow-md px-4 py-10 sm:py-14 text-center">
         <div class="text-2xl sm:text-4xl font-extrabold text-slate-700" style="text-shadow:0 2px 0 #fff;">かけざんマスター</div>
         <div class="logo-text text-7xl sm:text-8xl font-extrabold tracking-tight my-4">九九トレ</div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl mx-auto mt-8">
@@ -163,11 +182,12 @@
         </div>
         <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
           <button onclick="showDanPractice()" class="text-base sm:text-lg font-extrabold text-slate-700 bg-white/80 rounded-full px-5 py-2 shadow-sm">
-            プレイヤー：<span class="top-player-name text-sky-600"></span>　🪙 × <span class="coin-count">0</span>
+            <span class="top-player-name text-sky-600"></span>　🪙 × <span class="coin-count">0</span>
           </button>
           <button onclick="confirmReset()" class="btn-3d text-base sm:text-lg font-extrabold text-white bg-slate-500 hover:bg-slate-400 rounded-full px-5 py-2 shadow-[0_3px_0_0_#334155]">
             <i class="fa-solid fa-rotate-left"></i> リセット
           </button>
+          <button onclick="doLogout()" class="btn-3d text-base sm:text-lg font-extrabold text-white bg-slate-400 hover:bg-slate-300 rounded-full px-5 py-2 shadow-[0_3px_0_0_#64748b]">ログアウト</button>
         </div>
       </div>
 
@@ -222,8 +242,8 @@
         <div class="title-red text-4xl sm:text-6xl font-extrabold text-center mb-4">九九れんしゅう</div>
         <div id="dan-buttons" class="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-4xl mx-auto"></div>
         </div>
-        <!-- プレイヤー選択カード -->
-        <div class="bg-white rounded-3xl p-4 sm:p-6 shadow-sm border border-sky-100">
+        <!-- プレイヤー選択カード（ログイン制のため非表示） -->
+        <div class="hidden bg-white rounded-3xl p-4 sm:p-6 shadow-sm border border-sky-100">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <h2 class="text-lg font-extrabold text-slate-800 flex items-center gap-2">
               <span class="w-8 h-8 rounded-full bg-amber-100 text-amber-500 flex items-center justify-center text-sm">
@@ -490,37 +510,105 @@
               <i class="fa-regular fa-copy"></i> コピー
             </button>
           </div>
-          <pre id="gas-code-block" class="bg-slate-900 text-emerald-300 p-4 rounded-b-2xl overflow-x-auto text-xs font-mono leading-relaxed">function doPost(e) {
+          <pre id="gas-code-block" class="bg-slate-900 text-emerald-300 p-4 rounded-b-2xl overflow-x-auto text-xs font-mono leading-relaxed">// 九九トレ用 Google Apps Script
+// 名簿番号＋暗証番号でログインし、コイン・ランプ・記録を保存します（名前は保存しません）
+// シート「users」に 名簿番号 / 暗証番号（ハッシュ） / データ / 更新日時 が入ります
+// シート「記録」にクリア記録が1行ずつ追加されます
+
+function doPost(e) {
   try {
-    var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
-    // 1行目が空なら見出しを自動作成
-    if (sheet.getLastRow() === 0) {
-      sheet.appendRow([
-        '日時', 'プレイヤー', 'モード', '出題順',
-        '正解数', '総問題数', '正答率(%)', 'タイム(秒)', '間違えた問題'
-      ]);
-    }
     var data = JSON.parse(e.postData.contents);
-    sheet.appendRow([
-      data.timestamp || new Date().toLocaleString('ja-JP'),
-      data.player || '',
-      data.mode || '',
-      data.order || '',
-      data.correct || 0,
-      data.total || 0,
-      data.accuracy || 0,
-      data.timeSec || 0,
-      (data.mistakes || []).join(', ')
-    ]);
-    return ContentService
-      .createTextOutput(JSON.stringify({ status: 'ok' }))
-      .setMimeType(ContentService.MimeType.JSON);
+    if (data.action === &#x27;register&#x27;) return register_(data);
+    if (data.action === &#x27;login&#x27;) return login_(data);
+    if (data.action === &#x27;save&#x27;) return save_(data);
+    return record_(data);
   } catch (err) {
-    return ContentService
-      .createTextOutput(JSON.stringify({ status: 'error', message: err.toString() }))
-      .setMimeType(ContentService.MimeType.JSON);
+    return out_({ ok: false, message: err.toString() });
   }
-}</pre>
+}
+
+function out_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function usersSheet_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName(&#x27;users&#x27;);
+  if (!sheet) {
+    sheet = ss.insertSheet(&#x27;users&#x27;);
+    sheet.appendRow([&#x27;名簿番号&#x27;, &#x27;暗証番号ハッシュ&#x27;, &#x27;データ&#x27;, &#x27;更新日時&#x27;]);
+  }
+  return sheet;
+}
+
+function hashPin_(pin) {
+  var bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(pin));
+  return bytes.map(function (b) { return (&#x27;0&#x27; + (b &amp; 0xff).toString(16)).slice(-2); }).join(&#x27;&#x27;);
+}
+
+function findUser_(sheet, number) {
+  var values = sheet.getDataRange().getValues();
+  for (var i = 1; i &lt; values.length; i++) {
+    if (Number(values[i][0]) === Number(number)) return i + 1;
+  }
+  return -1;
+}
+
+function register_(data) {
+  var sheet = usersSheet_();
+  if (findUser_(sheet, data.number) &gt; 0) {
+    return out_({ ok: false, message: &#x27;その名簿番号はもうとうろくされています。ログインしてね&#x27; });
+  }
+  var empty = { coins: 0, danClears: {}, history: [] };
+  sheet.appendRow([Number(data.number), hashPin_(data.pin), JSON.stringify(empty), new Date()]);
+  return out_({ ok: true, data: empty });
+}
+
+function login_(data) {
+  var sheet = usersSheet_();
+  var row = findUser_(sheet, data.number);
+  if (row &lt; 0) return out_({ ok: false, message: &#x27;まだとうろくされていません。「とうろく」を押してね&#x27; });
+  if (sheet.getRange(row, 2).getValue() !== hashPin_(data.pin)) {
+    return out_({ ok: false, message: &#x27;暗証番号がちがいます&#x27; });
+  }
+  var saved = {};
+  try { saved = JSON.parse(sheet.getRange(row, 3).getValue() || &#x27;{}&#x27;); } catch (e) {}
+  return out_({ ok: true, data: saved });
+}
+
+function save_(data) {
+  var sheet = usersSheet_();
+  var row = findUser_(sheet, data.number);
+  if (row &lt; 0) return out_({ ok: false, message: &#x27;ユーザーが見つかりません&#x27; });
+  if (sheet.getRange(row, 2).getValue() !== hashPin_(data.pin)) {
+    return out_({ ok: false, message: &#x27;暗証番号がちがいます&#x27; });
+  }
+  sheet.getRange(row, 3).setValue(JSON.stringify(data.data || {}));
+  sheet.getRange(row, 4).setValue(new Date());
+  return out_({ ok: true });
+}
+
+function record_(data) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName(&#x27;記録&#x27;) || ss.insertSheet(&#x27;記録&#x27;);
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow([&#x27;日時&#x27;, &#x27;名簿番号&#x27;, &#x27;モード&#x27;, &#x27;出題順&#x27;, &#x27;正解数&#x27;, &#x27;総問題数&#x27;, &#x27;正答率(%)&#x27;, &#x27;タイム(秒)&#x27;, &#x27;間違えた問題&#x27;]);
+  }
+  sheet.appendRow([
+    data.timestamp || new Date().toLocaleString(&#x27;ja-JP&#x27;),
+    data.player || &#x27;&#x27;,
+    data.mode || &#x27;&#x27;,
+    data.order || &#x27;&#x27;,
+    data.correct || 0,
+    data.total || 0,
+    data.accuracy || 0,
+    data.timeSec || 0,
+    (data.mistakes || []).join(&#x27;, &#x27;)
+  ]);
+  return out_({ ok: true, status: &#x27;ok&#x27; });
+}
+</pre>
         </div>
       </div>
     </section>
@@ -565,6 +653,8 @@
       history: [],
       gasUrl: '',
       coins: {},
+      loginNumber: null,
+      loginPin: '',
       danClears: {},
       orderMode: 'shuffle', // 'shuffle' | 'sequential'
       lastMode: 'all81',
@@ -638,6 +728,14 @@
       renderPlayers();
       updateGasStatusUI();
       switchTab('play');
+      try {
+        const sess = JSON.parse(localStorage.getItem('kuku81_session_v1'));
+        if (sess && sess.num && sess.pin && state.gasUrl) {
+          document.getElementById('login-number').value = sess.num;
+          document.getElementById('login-pin').value = sess.pin;
+          doLogin();
+        }
+      } catch (e) {}
       // キーボードイベント登録
       window.addEventListener('keydown', handleKeyDown);
     });
@@ -665,11 +763,101 @@
           updateCoinUI();
           updateWeakCountUI();
           renderDanButtons();
+          saveUserData();
           showToast('リセットしました', 'success');
         }, 'リセットする');
     }
 
+    function loginError(msg) {
+      const el = document.getElementById('login-error');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+    }
+
+    async function gasPost(payload) {
+      const res = await fetch(state.gasUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      return res.json();
+    }
+
+    function readLoginInputs() {
+      const num = Number(document.getElementById('login-number').value);
+      const pin = document.getElementById('login-pin').value.trim();
+      if (!num || num < 1 || num > 99) { loginError('名簿番号を入れてね'); return null; }
+      if (!/^\d{4}$/.test(pin)) { loginError('暗証番号は数字4けたで入れてね'); return null; }
+      if (!state.gasUrl) { loginError('先生の設定（シート設定）がまだ終わっていません'); return null; }
+      return { num, pin };
+    }
+
+    function applyUserData(num, data) {
+      const key = 'No.' + num;
+      state.currentPlayer = key;
+      if (!state.players.includes(key)) state.players.push(key);
+      state.coins[key] = (data && data.coins) || 0;
+      state.danClears[key] = (data && data.danClears) || {};
+      state.history = state.history.filter(h => h.player !== key)
+        .concat(((data && data.history) || []).map(h => ({ ...h, player: key })));
+      saveState();
+      renderPlayers();
+      renderDanButtons();
+      updateCoinUI();
+      updateWeakCountUI();
+    }
+
+    async function doRegister() {
+      const v = readLoginInputs(); if (!v) return;
+      try {
+        const r = await gasPost({ action: 'register', number: v.num, pin: v.pin });
+        if (!r.ok) { loginError(r.message || 'とうろくできませんでした'); return; }
+        state.loginNumber = v.num; state.loginPin = v.pin;
+        localStorage.setItem('kuku81_session_v1', JSON.stringify(v));
+        applyUserData(v.num, r.data);
+        showTop();
+        showToast('とうろくできました！', 'success');
+      } catch (e) { loginError('つながりませんでした。先生に聞いてね'); }
+    }
+
+    async function doLogin() {
+      const v = readLoginInputs(); if (!v) return;
+      try {
+        const r = await gasPost({ action: 'login', number: v.num, pin: v.pin });
+        if (!r.ok) { loginError(r.message || 'ログインできませんでした'); return; }
+        state.loginNumber = v.num; state.loginPin = v.pin;
+        localStorage.setItem('kuku81_session_v1', JSON.stringify(v));
+        applyUserData(v.num, r.data);
+        showTop();
+      } catch (e) { loginError('つながりませんでした。先生に聞いてね'); }
+    }
+
+    function playAsGuest() {
+      state.loginNumber = null;
+      showTop();
+    }
+
+    function doLogout() {
+      state.loginNumber = null; state.loginPin = '';
+      localStorage.removeItem('kuku81_session_v1');
+      document.getElementById('play-top').classList.add('hidden');
+      document.getElementById('play-login').classList.remove('hidden');
+    }
+
+    function saveUserData() {
+      if (!state.loginNumber || !state.gasUrl) return;
+      const key = 'No.' + state.loginNumber;
+      const data = {
+        coins: state.coins[key] || 0,
+        danClears: state.danClears[key] || {},
+        history: state.history.filter(h => h.player === key)
+      };
+      gasPost({ action: 'save', number: state.loginNumber, pin: state.loginPin, data })
+        .catch(() => {});
+    }
+
     function showTop() {
+      document.getElementById('play-login').classList.add('hidden');
       document.getElementById('play-top').classList.remove('hidden');
       document.getElementById('play-challenge').classList.add('hidden');
       document.getElementById('play-setup').classList.add('hidden');
@@ -705,6 +893,7 @@
       }
       state.coins[state.currentPlayer] = getCoins() - 30;
       saveState();
+      saveUserData();
       updateCoinUI();
       startGame(mode);
     }
@@ -1231,6 +1420,7 @@
       }
       saveState();
       updateCoinUI();
+      saveUserData();
 
       // 結果画面表示
       document.getElementById('play-active').classList.add('hidden');
