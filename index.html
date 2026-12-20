@@ -312,54 +312,55 @@
       </div>
 
       <!-- 1-C. リザルト画面 -->
-      <div id="play-result" class="hidden max-w-xl mx-auto">
-        <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-md border border-sky-100 text-center">
-          <div class="w-16 h-16 mx-auto mb-3 rounded-full bg-amber-100 text-amber-500 flex items-center justify-center text-3xl animate-pop">
-            <i class="fa-solid fa-crown"></i>
-          </div>
-          <div id="result-player-mode" class="text-xs font-bold text-slate-500 mb-1">たろう｜九九81（シャッフル）</div>
-          <h2 class="text-3xl font-extrabold text-slate-800 mb-5">クリアおめでとう！</h2>
-
-          <!-- スコアカード -->
-          <div class="grid grid-cols-3 gap-3 mb-6">
-            <div class="bg-sky-50 rounded-2xl p-3 border border-sky-100">
-              <div class="text-xs font-bold text-sky-600 mb-1">タイム</div>
-              <div id="res-time" class="text-xl sm:text-2xl font-extrabold text-slate-800 tabular-nums">01:23.4</div>
+      <div id="play-result" class="hidden">
+        <div class="check-pink rounded-3xl border-4 border-white shadow-md p-3 sm:p-5">
+          <div class="relative bg-[#4a7c59] rounded-3xl border-4 border-white px-4 py-6 sm:px-8 text-white">
+            <div class="text-center">
+              <div class="text-sm sm:text-base font-extrabold tracking-widest">けっか はっぴょう</div>
+              <div class="text-4xl sm:text-6xl font-extrabold">結果発表</div>
+              <div id="result-player-mode" class="text-xs font-bold opacity-80 mt-1"></div>
             </div>
-            <div class="bg-emerald-50 rounded-2xl p-3 border border-emerald-100">
-              <div class="text-xs font-bold text-emerald-600 mb-1">正解率</div>
-              <div id="res-accuracy" class="text-xl sm:text-2xl font-extrabold text-slate-800 tabular-nums">100%</div>
+            <div id="res-record" class="hidden absolute top-5 right-4 sm:right-8 rotate-[-4deg] border-4 border-yellow-200 text-yellow-200 rounded-2xl px-3 py-1 font-extrabold text-lg sm:text-2xl">新記録達成！</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 mt-6 items-start">
+              <div>
+                <div class="border-4 border-pink-300 rounded-3xl px-4 py-4 text-center">
+                  <div id="res-mode-big" class="title-red text-3xl sm:text-5xl font-extrabold">九九れんしゅう</div>
+                  <div id="res-mode-sub" class="text-xl sm:text-3xl font-extrabold mt-2"></div>
+                </div>
+                <div id="res-goals" class="mt-5 space-y-3 text-lg sm:text-2xl font-extrabold">
+                  <div class="flex items-center gap-3"><span id="goal-90" class="inline-block w-7 h-7 rounded-full bg-slate-300 shrink-0"></span>90秒以内にクリア</div>
+                  <div class="flex items-center gap-3"><span id="goal-60" class="inline-block w-7 h-7 rounded-full bg-slate-300 shrink-0"></span>60秒以内にクリア</div>
+                  <div class="flex items-center gap-3"><span id="goal-25" class="inline-block w-7 h-7 rounded-full bg-slate-300 shrink-0"></span>25秒以内にクリア</div>
+                </div>
+              </div>
+              <div>
+                <div class="space-y-3 text-xl sm:text-3xl font-extrabold">
+                  <div class="flex justify-between border-b-4 border-white pb-1"><span>クリアタイム：</span><span id="res-time" class="tabular-nums"></span></div>
+                  <div class="flex justify-between border-b-4 border-white pb-1"><span>もんだいの数：</span><span id="res-total" class="tabular-nums"></span></div>
+                  <div class="flex justify-between border-b-4 border-white pb-1"><span>まちがえた数：</span><span id="res-wrong" class="tabular-nums"></span></div>
+                </div>
+                <div class="text-center mt-6">
+                  <div class="text-yellow-200 text-2xl sm:text-3xl font-extrabold">かくとくコイン</div>
+                  <div id="res-earned" class="text-yellow-200 text-7xl sm:text-8xl font-extrabold tabular-nums leading-tight">0</div>
+                  <div id="res-coin" class="hidden text-base font-extrabold text-yellow-100"></div>
+                </div>
+              </div>
             </div>
-            <div class="bg-amber-50 rounded-2xl p-3 border border-amber-100">
-              <div class="text-xs font-bold text-amber-600 mb-1">正解数</div>
-              <div id="res-score" class="text-xl sm:text-2xl font-extrabold text-slate-800 tabular-nums">81/81</div>
+            <div id="res-mistakes-box" class="hidden text-left bg-white/15 rounded-2xl p-4 mt-6">
+              <div class="text-sm font-extrabold mb-2">まちがえた問題（ふくしゅうしよう！）</div>
+              <div id="res-mistakes-list" class="flex flex-wrap gap-2"></div>
             </div>
-          </div>
-
-          <div id="res-coin" class="hidden text-lg font-extrabold text-amber-600 mb-4"></div>
-
-          <!-- スプレッドシート送信ステータス -->
-          <div id="res-sync-badge" class="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold mb-6 bg-slate-100 text-slate-600">
-            <i class="fa-solid fa-cloud-arrow-up"></i>
-            <span>スプレッドシート送信ステータス</span>
-          </div>
-
-          <!-- 間違えた問題一覧 -->
-          <div id="res-mistakes-box" class="hidden text-left bg-rose-50 rounded-2xl p-4 border border-rose-100 mb-6">
-            <div class="text-sm font-extrabold text-rose-600 mb-2 flex items-center gap-1.5">
-              <i class="fa-solid fa-triangle-exclamation"></i> まちがえた問題（ふくしゅうしよう！）
+            <div class="border-t-4 border-white mt-6 pt-4 flex flex-wrap items-center justify-between gap-3">
+              <div class="text-2xl font-extrabold">🪙 × <span class="coin-count">0</span></div>
+              <div id="res-sync-badge" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold bg-white/20 text-white">
+                <i class="fa-solid fa-cloud-arrow-up"></i><span>スプレッドシート送信ステータス</span>
+              </div>
+              <div class="flex gap-2">
+                <button onclick="retryLastMode()" class="btn-3d px-5 py-3 rounded-2xl bg-sky-500 hover:bg-sky-400 text-white font-extrabold shadow-[0_4px_0_0_#0284c7]">もういちど</button>
+                <button onclick="backToSetup()" class="btn-3d px-5 py-3 rounded-2xl bg-white hover:bg-slate-100 text-slate-700 font-extrabold shadow-[0_4px_0_0_#cbd5e1]">つぎへ →</button>
+              </div>
             </div>
-            <div id="res-mistakes-list" class="flex flex-wrap gap-2"></div>
-          </div>
-
-          <!-- アクションボタン -->
-          <div class="flex flex-col sm:flex-row gap-3 justify-center">
-            <button onclick="retryLastMode()" class="btn-3d flex-1 px-6 py-3.5 rounded-2xl bg-sky-500 hover:bg-sky-400 text-white font-extrabold shadow-[0_4px_0_0_#0284c7] flex items-center justify-center gap-2">
-              <i class="fa-solid fa-rotate-right"></i> もういちど挑戦
-            </button>
-            <button onclick="backToSetup()" class="btn-3d flex-1 px-6 py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold shadow-[0_4px_0_0_#cbd5e1] flex items-center justify-center gap-2">
-              <i class="fa-solid fa-list"></i> トップにもどる
-            </button>
+            <div class="hidden"><span id="res-accuracy"></span><span id="res-score"></span></div>
           </div>
         </div>
       </div>
@@ -928,6 +929,7 @@
         inputStr: '',
         correctCount: 0,
         mistakes: [],
+        wrongCount: 0,
         startTime: performance.now(),
         timerId: null,
         countdownId: null,
@@ -1082,6 +1084,7 @@
       } else {
         const key = `${q.a}×${q.b}`;
         if (!g.mistakes.includes(key)) g.mistakes.push(key);
+        g.wrongCount = (g.wrongCount || 0) + 1;
         g.life = Math.max(0, g.life - 1);
         renderHearts();
         card.classList.add('animate-shake');
@@ -1181,10 +1184,15 @@
         syncStatus: state.gasUrl ? 'pending' : 'local' // 'sent' | 'error' | 'local' | 'pending'
       };
 
+      const prevBest = state.history
+        .filter(h => h.player === record.player && h.mode === record.mode && h.order === record.order)
+        .reduce((min, h) => Math.min(min, h.timeSec), Infinity);
+      const isNewRecord = elapsedSec < prevBest;
       state.history.unshift(record);
       const coinEl = document.getElementById('res-coin');
+      let earned = 0;
       if (state.game.mode.startsWith('dan-')) {
-        const earned = elapsedSec <= 25 ? 20 : elapsedSec <= 60 ? 12 : elapsedSec <= 90 ? 8 : 0;
+        earned = elapsedSec <= 25 ? 20 : elapsedSec <= 60 ? 12 : elapsedSec <= 90 ? 8 : 0;
         state.coins[state.currentPlayer] = getCoins() + earned;
         if (state.game.danType) {
           if (!state.danClears[state.currentPlayer]) state.danClears[state.currentPlayer] = {};
@@ -1207,6 +1215,17 @@
       document.getElementById('res-time').textContent = formatTime(elapsedSec);
       document.getElementById('res-accuracy').textContent = `${accuracy}%`;
       document.getElementById('res-score').textContent = `${correct}/${total}`;
+      document.getElementById('res-total').textContent = total;
+      document.getElementById('res-wrong').textContent = state.game.wrongCount || 0;
+      document.getElementById('res-earned').textContent = earned;
+      document.getElementById('res-record').classList.toggle('hidden', !isNewRecord);
+      const isDan = state.game.mode.startsWith('dan-');
+      document.getElementById('res-mode-big').textContent = isDan ? '九九れんしゅう' : 'チャレンジ＆ボーナス';
+      document.getElementById('res-mode-sub').textContent = record.mode;
+      document.getElementById('res-goals').style.display = isDan ? '' : 'none';
+      [[90, 'goal-90'], [60, 'goal-60'], [25, 'goal-25']].forEach(([limit, id]) => {
+        document.getElementById(id).className = 'inline-block w-7 h-7 rounded-full shrink-0 ' + (elapsedSec <= limit ? 'bg-red-500' : 'bg-slate-300');
+      });
 
       const mistakesBox = document.getElementById('res-mistakes-box');
       const mistakesList = document.getElementById('res-mistakes-list');
