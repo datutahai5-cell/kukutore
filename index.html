@@ -728,14 +728,7 @@ function record_(data) {
       renderPlayers();
       updateGasStatusUI();
       switchTab('play');
-      try {
-        const sess = JSON.parse(localStorage.getItem('kuku81_session_v1'));
-        if (sess && sess.num && sess.pin && state.gasUrl) {
-          document.getElementById('login-number').value = sess.num;
-          document.getElementById('login-pin').value = sess.pin;
-          doLogin();
-        }
-      } catch (e) {}
+      localStorage.removeItem('kuku81_session_v1');
       // キーボードイベント登録
       window.addEventListener('keydown', handleKeyDown);
     });
@@ -813,7 +806,6 @@ function record_(data) {
         const r = await gasPost({ action: 'register', number: v.num, pin: v.pin });
         if (!r.ok) { loginError(r.message || 'とうろくできませんでした'); return; }
         state.loginNumber = v.num; state.loginPin = v.pin;
-        localStorage.setItem('kuku81_session_v1', JSON.stringify(v));
         applyUserData(v.num, r.data);
         showTop();
         showToast('とうろくできました！', 'success');
@@ -826,7 +818,6 @@ function record_(data) {
         const r = await gasPost({ action: 'login', number: v.num, pin: v.pin });
         if (!r.ok) { loginError(r.message || 'ログインできませんでした'); return; }
         state.loginNumber = v.num; state.loginPin = v.pin;
-        localStorage.setItem('kuku81_session_v1', JSON.stringify(v));
         applyUserData(v.num, r.data);
         showTop();
       } catch (e) { loginError('つながりませんでした。先生に聞いてね'); }
