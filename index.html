@@ -884,6 +884,11 @@
       if (state.game.inputStr.length >= 2) return;
       state.game.inputStr += num;
       document.getElementById('q-input').textContent = state.game.inputStr;
+      // 正解の数字がそろったらOKを押さなくても次へ進む
+      const q = state.game.questions[state.game.currentIndex];
+      if (q && Number(state.game.inputStr) === q.a * q.b) {
+        submitAnswer();
+      }
     }
 
     function pressBackspace() {
