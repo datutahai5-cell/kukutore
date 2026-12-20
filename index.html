@@ -79,6 +79,20 @@
       paint-order: stroke fill;
       text-shadow: 0 4px 0 #ffffff, 0 8px 14px rgba(0,0,0,0.18);
     }
+    .check-pink {
+      background-color: #ffffff;
+      background-image:
+        linear-gradient(45deg, #fbdce5 25%, transparent 25%, transparent 75%, #fbdce5 75%),
+        linear-gradient(45deg, #fbdce5 25%, transparent 25%, transparent 75%, #fbdce5 75%);
+      background-size: 56px 56px;
+      background-position: 0 0, 28px 28px;
+    }
+    .title-red {
+      color: #ef4444;
+      -webkit-text-stroke: 2px #ffffff;
+      paint-order: stroke fill;
+      text-shadow: 0 3px 0 rgba(255,255,255,0.9), 0 6px 12px rgba(0,0,0,0.15);
+    }
     .title-text {
       color: #3d9be9;
       -webkit-text-stroke: 2px #ffffff;
@@ -193,11 +207,15 @@
 
       <!-- 1-A. 段のれんしゅう画面（プレイヤー選択＆段選択） -->
       <div id="play-setup" class="hidden space-y-5">
-        <div class="flex items-center justify-between gap-2">
+        <div class="check-pink rounded-3xl border-4 border-white shadow-md px-4 py-5">
+        <div class="flex items-center justify-between gap-2 mb-2">
           <button onclick="showTop()" class="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-600 font-bold text-xs shadow-sm border border-slate-200 flex items-center gap-1">
             <i class="fa-solid fa-chevron-left"></i> トップにもどる
           </button>
           <div class="font-extrabold text-slate-700 bg-white px-3 py-1 rounded-xl shadow-sm border border-slate-200 text-sm">🪙 × <span class="coin-count">0</span></div>
+        </div>
+        <div class="title-red text-4xl sm:text-6xl font-extrabold text-center mb-4">九九れんしゅう</div>
+        <div id="dan-buttons" class="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-4xl mx-auto"></div>
         </div>
         <!-- プレイヤー選択カード -->
         <div class="bg-white rounded-3xl p-4 sm:p-6 shadow-sm border border-sky-100">
@@ -228,36 +246,7 @@
           </form>
         </div>
 
-        <!-- モード選択カード -->
-        <div class="bg-white rounded-3xl p-4 sm:p-6 shadow-sm border border-sky-100">
-          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-            <h2 class="text-lg font-extrabold text-slate-800 flex items-center gap-2">
-              <span class="w-8 h-8 rounded-full bg-emerald-100 text-emerald-500 flex items-center justify-center text-sm">
-                <i class="fa-solid fa-gamepad"></i>
-              </span>
-              2. 段をえらんでスタート！（クリアでコイン10まい）
-            </h2>
 
-            <!-- 出題順序トグル -->
-            <div class="inline-flex bg-slate-100 p-1 rounded-2xl text-xs font-bold">
-              <button id="order-shuffle-btn" onclick="setOrderMode('shuffle')" class="px-3 py-1.5 rounded-xl bg-white text-sky-600 shadow-sm transition">
-                <i class="fa-solid fa-shuffle mr-1"></i>シャッフル
-              </button>
-              <button id="order-seq-btn" onclick="setOrderMode('sequential')" class="px-3 py-1.5 rounded-xl text-slate-500 hover:text-slate-700 transition">
-                <i class="fa-solid fa-arrow-down-1-9 mr-1"></i>じゅんばん
-              </button>
-            </div>
-          </div>
-
-          <!-- 段別チャレンジ（1〜9の段） -->
-          <div class="mb-2 text-sm font-bold text-slate-600 flex items-center gap-1.5">
-            <i class="fa-solid fa-layer-group text-sky-500"></i> 段べつチャレンジ（各9もん）
-          </div>
-          <div class="grid grid-cols-3 sm:grid-cols-9 gap-2.5">
-            <!-- JSで1〜9のボタンを生成 -->
-            <div id="dan-buttons" class="contents"></div>
-          </div>
-        </div>
       </div>
 
       <!-- 1-B. ゲームプレイ画面 -->
@@ -574,7 +563,8 @@
       CURRENT_PLAYER: 'kuku81_current_player_v1',
       HISTORY: 'kuku81_history_v1',
       GAS_URL: 'kuku81_gas_url_v1',
-      COINS: 'kuku81_coins_v1'
+      COINS: 'kuku81_coins_v1',
+      DAN_CLEARS: 'kuku81_dan_clears_v1'
     };
 
     let state = {
@@ -583,6 +573,7 @@
       history: [],
       gasUrl: '',
       coins: {},
+      danClears: {},
       orderMode: 'shuffle', // 'shuffle' | 'sequential'
       lastMode: 'all81',
       // ゲーム進行状態
@@ -631,6 +622,12 @@
       } catch {
         state.coins = {};
       }
+      try {
+        const dc = JSON.parse(localStorage.getItem(STORAGE_KEYS.DAN_CLEARS));
+        state.danClears = (dc && typeof dc === 'object') ? dc : {};
+      } catch {
+        state.danClears = {};
+      }
     }
 
     function saveState() {
@@ -639,6 +636,7 @@
       localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(state.history));
       localStorage.setItem(STORAGE_KEYS.GAS_URL, state.gasUrl);
       localStorage.setItem(STORAGE_KEYS.COINS, JSON.stringify(state.coins));
+      localStorage.setItem(STORAGE_KEYS.DAN_CLEARS, JSON.stringify(state.danClears));
     }
 
     window.addEventListener('DOMContentLoaded', () => {
@@ -785,6 +783,7 @@
       document.getElementById('current-player-badge').textContent = state.currentPlayer;
       updateWeakCountUI();
       updateCoinUI();
+      renderDanButtons();
     }
 
     function selectPlayer(name) {
@@ -834,26 +833,44 @@
     // ============================================================
     // モード選択・ゲームロジック
     // ============================================================
+    const DAN_TYPES = [
+      { key: 'nobori', label: 'のぼり' },
+      { key: 'kudari', label: 'くだり' },
+      { key: 'barabara', label: 'ばらばら' }
+    ];
+
     function renderDanButtons() {
       const container = document.getElementById('dan-buttons');
-      const colors = [
-        'from-sky-400 to-sky-500 shadow-[0_4px_0_0_#0284c7]',
-        'from-cyan-400 to-cyan-500 shadow-[0_4px_0_0_#0891b2]',
-        'from-teal-400 to-teal-500 shadow-[0_4px_0_0_#0d9488]',
-        'from-emerald-400 to-emerald-500 shadow-[0_4px_0_0_#059669]',
-        'from-green-400 to-green-500 shadow-[0_4px_0_0_#16a34a]',
-        'from-lime-500 to-green-500 shadow-[0_4px_0_0_#15803d]',
-        'from-amber-400 to-amber-500 shadow-[0_4px_0_0_#d97706]',
-        'from-orange-400 to-orange-500 shadow-[0_4px_0_0_#ea580c]',
-        'from-indigo-400 to-indigo-500 shadow-[0_4px_0_0_#4f46e5]'
-      ];
+      if (!container) return;
+      const colors = ['#e4572e', '#f2a93b', '#f7e733', '#a8d94e', '#3aa655', '#4db2e8', '#2e7fc2', '#463a8f', '#a03d8f'];
+      const clears = state.danClears[state.currentPlayer] || {};
       container.innerHTML = '';
       for (let d = 1; d <= 9; d++) {
-        const btn = document.createElement('button');
-        btn.onclick = () => startGame(`dan-${d}`);
-        btn.className = `btn-3d py-3.5 rounded-2xl bg-gradient-to-br ${colors[d - 1]} text-white font-extrabold text-lg flex flex-col items-center justify-center leading-tight`;
-        btn.innerHTML = `<span>${d}</span><span class="text-[11px] font-bold opacity-90">のだん</span>`;
-        container.appendChild(btn);
+        const panel = document.createElement('div');
+        panel.className = 'rounded-3xl border-4 border-white shadow-md p-3';
+        panel.style.background = colors[d - 1];
+        let html = `<div class="flex items-start justify-between px-1 mb-2">
+          <div class="text-3xl font-extrabold text-white" style="text-shadow:0 2px 0 rgba(0,0,0,0.2);">${d} のだん</div>
+          <div class="text-right text-white font-extrabold leading-tight">
+            <div class="text-[10px]">かくとくコイン</div>
+            <div class="text-lg">🪙 × 10</div>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-2">`;
+        DAN_TYPES.forEach(t => {
+          const n = Math.min(3, clears[`${d}-${t.key}`] || 0);
+          let circles = '';
+          for (let i = 0; i < 3; i++) {
+            circles += `<span class="inline-block w-4 h-4 rounded-full ${i < n ? 'bg-amber-400' : 'bg-slate-200'}"></span>`;
+          }
+          html += `<button onclick="startGame('dan-${d}', '${t.key}')" class="btn-3d bg-white hover:bg-amber-50 rounded-2xl py-2 px-1 shadow-[0_3px_0_0_rgba(0,0,0,0.2)]">
+            <div class="font-extrabold text-slate-700 text-sm sm:text-base">${t.label}</div>
+            <div class="flex justify-center gap-1 mt-1">${circles}</div>
+          </button>`;
+        });
+        html += '</div>';
+        panel.innerHTML = html;
+        container.appendChild(panel);
       }
     }
 
@@ -879,7 +896,7 @@
       return a;
     }
 
-    function startGame(mode) {
+    function startGame(mode, danType) {
       let questions = [];
       let label = '';
 
@@ -899,21 +916,26 @@
         }
       } else if (mode.startsWith('dan-')) {
         const d = Number(mode.split('-')[1]);
-        label = `${d}の段`;
+        const typeLabel = (DAN_TYPES.find(t => t.key === danType) || {}).label || '';
+        label = `${d}の段${typeLabel ? '・' + typeLabel : ''}`;
         for (let b = 1; b <= 9; b++) {
           questions.push({ a: d, b });
         }
+        if (danType === 'kudari') questions.reverse();
+        if (danType === 'barabara') questions = shuffleArray(questions);
       }
 
-      if (state.orderMode === 'shuffle') {
+      if (!mode.startsWith('dan-') && state.orderMode === 'shuffle') {
         questions = shuffleArray(questions);
       }
 
       state.lastMode = mode;
+      state.lastDanType = danType || '';
       state.game = {
         active: true,
         mode,
         modeLabel: label,
+        danType: danType || '',
         questions,
         currentIndex: 0,
         inputStr: '',
@@ -931,7 +953,7 @@
       document.getElementById('play-result').classList.add('hidden');
       document.getElementById('play-active').classList.remove('hidden');
 
-      document.getElementById('game-mode-label').textContent = `${label}（${state.orderMode === 'shuffle' ? 'シャッフル' : 'じゅんばん'}）`;
+      document.getElementById('game-mode-label').textContent = mode.startsWith('dan-') ? label : `${label}（${state.orderMode === 'shuffle' ? 'シャッフル' : 'じゅんばん'}）`;
       document.getElementById('game-player-label').textContent = state.currentPlayer;
 
       renderCurrentQuestion();
@@ -1109,7 +1131,7 @@
 
     function retryLastMode() {
       if (state.lastMode.startsWith('dan-')) {
-        startGame(state.lastMode);
+        startGame(state.lastMode, state.lastDanType);
       } else {
         startChallenge(state.lastMode);
       }
@@ -1125,7 +1147,7 @@
       const total = state.game.questions.length;
       const correct = state.game.correctCount;
       const accuracy = Math.round((correct / total) * 100);
-      const orderText = state.orderMode === 'shuffle' ? 'シャッフル' : 'じゅんばん';
+      const orderText = state.game.danType ? ((DAN_TYPES.find(t => t.key === state.game.danType) || {}).label || '') : (state.orderMode === 'shuffle' ? 'シャッフル' : 'じゅんばん');
 
 
       const record = {
@@ -1146,6 +1168,12 @@
       const coinEl = document.getElementById('res-coin');
       if (state.game.mode.startsWith('dan-')) {
         state.coins[state.currentPlayer] = getCoins() + 10;
+        if (state.game.danType) {
+          if (!state.danClears[state.currentPlayer]) state.danClears[state.currentPlayer] = {};
+          const key = `${state.game.mode.split('-')[1]}-${state.game.danType}`;
+          state.danClears[state.currentPlayer][key] = (state.danClears[state.currentPlayer][key] || 0) + 1;
+        }
+        renderDanButtons();
         coinEl.textContent = `🪙 コイン10まいゲット！（いま ${getCoins()}まい）`;
         coinEl.classList.remove('hidden');
       } else {
