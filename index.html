@@ -495,10 +495,12 @@
             <div class="text-sm font-extrabold text-rose-600 mb-1">データの初期化</div>
             <p class="text-xs text-slate-500 mb-3">スプレッドシートに入っているデータを全て消します（名簿番号・暗証番号・コイン・記録すべて）。年度の切り替えなどに使ってください。元に戻せません。</p>
             <div class="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-2xl p-3 mb-3 leading-relaxed">
-              <span class="font-extrabold">初期化を使う前の準備（1回だけ）</span><br>
-              ① 下の「Code.gs」をコピーして、Apps Scriptのエディタに貼り替えて保存する<br>
-              ② 「デプロイ」→「デプロイを管理」→ 鉛筆マーク → バージョンを「新しいバージョン」にして「デプロイ」する<br>
-              ※ 新しいデプロイを作るとURLが変わってしまうので、必ず既存のデプロイを編集してください。準備が終われば、あとはこのボタンだけで初期化できます。
+              <span class="font-extrabold">初期化の手順</span><br>
+              ① この設定画面の下の方にあるCode.gsの「コピー」を押す<br>
+              ② スプレッドシートの「拡張機能」→「Apps Script」を開き、エディタの中身を全て消して貼り付け、保存する<br>
+              ③ 右上の「デプロイ」→「デプロイを管理」→ 鉛筆マーク → バージョンを「新しいバージョン」にして「デプロイ」する<br>
+              ④ この画面に戻り、「全データを初期化する」を押す（確認が2回出ます）<br>
+              ※ ③で新しいデプロイを作るとURLが変わってしまうので、必ず既存のデプロイの編集で進めてください。終わると「初期化しました（users○件・記録○件を削除）」と表示されます。①〜③は最初の1回だけで、次からは④だけで初期化できます。
             </div>
             <button onclick="resetAllData()" class="btn-3d px-5 py-2.5 rounded-2xl bg-rose-500 hover:bg-rose-400 text-white font-bold text-sm shadow-[0_3px_0_0_#be123c]">全データを初期化する</button>
           </div>
