@@ -846,7 +846,11 @@
         </div>
         <div class="grid grid-cols-3 gap-2">`;
         DAN_TYPES.forEach(t => {
-          const n = Math.min(3, clears[`${d}-${t.key}`] || 0);
+          // ランプはベストタイムで決まる（25秒以内3つ・60秒以内2つ・90秒以内1つ）
+          const best = state.history
+            .filter(h => h.player === state.currentPlayer && h.mode === `${d}の段・${t.label}`)
+            .reduce((min, h) => Math.min(min, h.timeSec), Infinity);
+          const n = best <= 25 ? 3 : best <= 60 ? 2 : best <= 90 ? 1 : 0;
           let circles = '';
           for (let i = 0; i < 3; i++) {
             circles += `<span class="inline-block w-4 h-4 rounded-full ${i < n ? 'bg-amber-400' : 'bg-slate-200'}"></span>`;
