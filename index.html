@@ -536,7 +536,8 @@ function doPost(e) {
     if (data.action === &#x27;login&#x27;) return login_(data);
     if (data.action === &#x27;save&#x27;) return save_(data);
     if (data.action === &#x27;resetAll&#x27;) return resetAll_(data);
-    return record_(data);
+    if (!data.action || data.action === &#x27;record&#x27;) return record_(data);
+    return out_({ ok: false, message: &#x27;unknown action: &#x27; + data.action });
   } catch (err) {
     return out_({ ok: false, message: err.toString() });
   }
@@ -626,13 +627,17 @@ function record_(data) {
 
 function resetAll_(data) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var deleted = {};
   [&#x27;users&#x27;, &#x27;記録&#x27;].forEach(function (name) {
     var sheet = ss.getSheetByName(name);
+    var n = 0;
     if (sheet &amp;&amp; sheet.getLastRow() &gt; 1) {
-      sheet.deleteRows(2, sheet.getLastRow() - 1);
+      n = sheet.getLastRow() - 1;
+      sheet.deleteRows(2, n);
     }
+    deleted[name] = n;
   });
-  return out_({ ok: true });
+  return out_({ ok: true, deleted: deleted });
 }
 </pre>
         </div>
@@ -1000,11 +1005,11 @@ function resetAll_(data) {
       if (!confirm('本当に消しますか？ 元に戻せません。')) return;
       try {
         const res = await gasPost({ action: 'resetAll' });
-        if (res && res.ok) {
+        if (res && res.ok && res.deleted) {
           state.coins = {}; state.danClears = {}; state.stats = {}; state.bests = {}; state.weak = {};
           state.history = []; state.players = [];
           saveState(); renderPlayers(); renderDanButtons(); updateCoinUI(); updateWeakCountUI();
-          showToast('初期化しました', 'success');
+          showToast(`初期化しました（users ${res.deleted.users}件・記録 ${res.deleted['記録']}件を削除）`, 'success');
         } else {
           showToast('初期化できませんでした。コード.gsを新しいものに貼り替えて再デプロイしてください', 'error');
         }
