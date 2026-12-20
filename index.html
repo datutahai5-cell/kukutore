@@ -1041,8 +1041,11 @@
       document.getElementById('q-input').textContent = state.game.inputStr;
       document.getElementById('q-input2').textContent = state.game.inputStr;
       // 正解の数字がそろったらOKを押さなくても次へ進む
+      // 答えと同じ桁数まで入れて違っていたら、OKなしで間違い判定
       const q = state.game.questions[state.game.currentIndex];
       if (q && Number(state.game.inputStr) === q.a * q.b) {
+        submitAnswer();
+      } else if (q && state.game.inputStr.length >= String(q.a * q.b).length) {
         submitAnswer();
       }
     }
