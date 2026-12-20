@@ -673,6 +673,9 @@ function record_(data) {
       loginNumber: null,
       loginPin: '',
       danClears: {},
+      stats: {},
+      bests: {},
+      weak: {},
       orderMode: 'shuffle', // 'shuffle' | 'sequential'
       lastMode: 'all81',
       // ゲーム進行状態
@@ -768,6 +771,9 @@ function record_(data) {
         () => {
           delete state.coins[state.currentPlayer];
           delete state.danClears[state.currentPlayer];
+          delete state.stats[state.currentPlayer];
+          delete state.bests[state.currentPlayer];
+          delete state.weak[state.currentPlayer];
           state.history = state.history.filter(h => h.player !== state.currentPlayer);
           saveState();
           updateCoinUI();
@@ -807,7 +813,10 @@ function record_(data) {
       state.currentPlayer = key;
       if (!state.players.includes(key)) state.players.push(key);
       state.coins[key] = (data && data.coins) || 0;
-      state.danClears[key] = (data && data.danClears) || {};
+        state.danClears[key] = (data && data.danClears) || {};
+      state.stats[key] = (data && data.stats) || { plays: 0, totalTime: 0 };
+      state.bests[key] = (data && data.bests) || {};
+      state.weak[key] = (data && data.weak) || [];
       state.history = state.history.filter(h => h.player !== key)
         .concat(((data && data.history) || []).map(h => ({ ...h, player: key })));
       saveState();
@@ -858,7 +867,10 @@ function record_(data) {
       const data = {
         coins: state.coins[key] || 0,
         danClears: state.danClears[key] || {},
-        history: state.history.filter(h => h.player === key)
+        stats: state.stats[key] || { plays: 0, totalTime: 0 },
+        bests: state.bests[key] || {},
+        weak: state.weak[key] || [],
+        history: state.history.filter(h => h.player === key).slice(0, 50)
       };
       const payload = { action: 'save', number: state.loginNumber, pin: state.loginPin, data };
       const trySave = (attempt) => {
@@ -1078,7 +1090,7 @@ function record_(data) {
 
     // 現在のプレイヤーの苦手問題リストを履歴から抽出
     function getWeakQuestionsForCurrentPlayer() {
-      const set = new Set();
+      const set = new Set(state.weak[state.currentPlayer] || []);
       state.history
         .filter(r => r.player === state.currentPlayer && Array.isArray(r.mistakes))
         .forEach(r => r.mistakes.forEach(m => set.add(m)));
@@ -1125,9 +1137,13 @@ function record_(data) {
         <div class="grid grid-cols-3 gap-2">`;
         DAN_TYPES.forEach(t => {
           // ランプはベストタイムで決まる（25秒以内3つ・60秒以内2つ・90秒以内1つ）
-          const best = state.history
-            .filter(h => h.player === state.currentPlayer && h.mode === `${d}の段・${t.label}`)
-            .reduce((min, h) => Math.min(min, h.timeSec), Infinity);
+          const bestKey = `${d}の段・${t.label}`;
+          const best = Math.min(
+            (state.bests[state.currentPlayer] || {})[bestKey] ?? Infinity,
+            state.history
+              .filter(h => h.player === state.currentPlayer && h.mode === bestKey)
+              .reduce((min, h) => Math.min(min, h.timeSec), Infinity)
+          );
           const n = best <= 25 ? 3 : best <= 60 ? 2 : best <= 90 ? 1 : 0;
           let circles = '';
           for (let i = 0; i < 3; i++) {
@@ -1540,11 +1556,25 @@ function record_(data) {
         syncStatus: state.gasUrl ? 'pending' : 'local' // 'sent' | 'error' | 'local' | 'pending'
       };
 
-      const prevBest = state.history
-        .filter(h => h.player === record.player && h.mode === record.mode && h.order === record.order)
-        .reduce((min, h) => Math.min(min, h.timeSec), Infinity);
+      const bestsKey = record.mode;
+      const prevBest = Math.min(
+        (state.bests[record.player] || {})[bestsKey] ?? Infinity,
+        state.history
+          .filter(h => h.player === record.player && h.mode === record.mode && h.order === record.order)
+          .reduce((min, h) => Math.min(min, h.timeSec), Infinity)
+      );
       const isNewRecord = elapsedSec < prevBest;
       state.history.unshift(record);
+      if (!state.stats[record.player]) state.stats[record.player] = { plays: 0, totalTime: 0 };
+      state.stats[record.player].plays += 1;
+      state.stats[record.player].totalTime += Math.round(elapsedSec);
+      if (!state.bests[record.player]) state.bests[record.player] = {};
+      if (elapsedSec < (state.bests[record.player][bestsKey] ?? Infinity)) {
+        state.bests[record.player][bestsKey] = Math.round(elapsedSec * 10) / 10;
+      }
+      const weakSet = new Set(state.weak[record.player] || []);
+      (record.mistakes || []).forEach(m => weakSet.add(m));
+      state.weak[record.player] = Array.from(weakSet).slice(0, 81);
       const coinEl = document.getElementById('res-coin');
       let earned = 0;
       if (state.game.mode.startsWith('dan-')) {
