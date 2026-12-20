@@ -223,6 +223,10 @@
           <div id="feedback-overlay" class="hidden absolute inset-0 flex items-center justify-center bg-white/85 z-10 pointer-events-none">
             <div id="feedback-content" class="animate-pop"></div>
           </div>
+          <!-- カウントダウン（段を選んだとき） -->
+          <div id="countdown-overlay" class="hidden absolute inset-0 flex items-center justify-center bg-white z-20">
+            <div id="countdown-number" class="text-8xl font-extrabold text-sky-500 animate-pop">3</div>
+          </div>
 
           <div class="text-xs font-bold text-slate-400 mb-2">こたえを入力してね</div>
           <div class="flex items-center justify-center gap-3 sm:gap-4 text-5xl sm:text-6xl font-extrabold text-slate-800 tracking-tight">
@@ -521,6 +525,7 @@
         mistakes: [],
         startTime: 0,
         timerId: null,
+        countdownId: null,
         isLocked: false // フィードバック中の入力ロック
       }
     };
@@ -786,6 +791,7 @@
         mistakes: [],
         startTime: performance.now(),
         timerId: null,
+        countdownId: null,
         isLocked: false
       };
 
@@ -797,7 +803,49 @@
       document.getElementById('game-player-label').textContent = state.currentPlayer;
 
       renderCurrentQuestion();
-      startTimer();
+      if (mode.startsWith('dan-')) {
+        runCountdown();
+      } else {
+        startTimer();
+      }
+    }
+
+    function runCountdown() {
+      const g = state.game;
+      const overlay = document.getElementById('countdown-overlay');
+      const num = document.getElementById('countdown-number');
+      g.isLocked = true;
+      document.getElementById('game-timer').textContent = '00:00.0';
+      overlay.classList.remove('hidden');
+      let n = 3;
+      const show = () => {
+        num.textContent = n;
+        num.classList.remove('animate-pop');
+        void num.offsetWidth;
+        num.classList.add('animate-pop');
+      };
+      show();
+      g.countdownId = setInterval(() => {
+        n--;
+        if (n >= 1) {
+          show();
+        } else {
+          clearInterval(g.countdownId);
+          g.countdownId = null;
+          overlay.classList.add('hidden');
+          g.isLocked = false;
+          g.startTime = performance.now();
+          startTimer();
+        }
+      }, 1000);
+    }
+
+    function stopCountdown() {
+      if (state.game.countdownId) {
+        clearInterval(state.game.countdownId);
+        state.game.countdownId = null;
+      }
+      document.getElementById('countdown-overlay').classList.add('hidden');
     }
 
     function startTimer() {
@@ -915,6 +963,7 @@
 
     function confirmQuitGame() {
       openModal('とちゅうでやめますか？', 'いまのチャレンジの記録は保存されません。', () => {
+        stopCountdown();
         stopTimer();
         state.game.active = false;
         backToSetup();
