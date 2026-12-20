@@ -154,7 +154,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl mx-auto mt-8">
           <button onclick="showDanPractice()" class="btn-3d rounded-3xl bg-red-500 hover:bg-red-400 text-white border-4 border-white shadow-[0_6px_0_0_#b91c1c] py-6 px-4">
             <div class="text-3xl sm:text-4xl font-extrabold">段のれんしゅう</div>
-            <div class="text-sm font-bold mt-2 opacity-90">クリアでコイン10まい</div>
+            <div class="text-sm font-bold mt-2 opacity-90">はやくクリアでコイン最大20まい</div>
           </button>
           <button onclick="showChallenge()" class="btn-3d rounded-3xl bg-sky-500 hover:bg-sky-400 text-white border-4 border-white shadow-[0_6px_0_0_#0369a1] py-6 px-4">
             <div class="text-3xl sm:text-4xl font-extrabold">チャレンジ</div>
@@ -202,7 +202,7 @@
             <div class="text-2xl mt-1">🔒 じゅんび中</div>
           </div>
         </div>
-        <div class="text-center text-sm font-bold text-slate-600 mt-6">段のれんしゅうをクリアするとコインが10まいもらえるよ</div>
+        <div class="text-center text-sm font-bold text-slate-600 mt-6">段のれんしゅうは、はやくクリアするほどコインがたくさんもらえるよ（90秒以内8まい・60秒以内12まい・25秒以内20まい）</div>
       </div>
 
       <!-- 1-A. 段のれんしゅう画面（プレイヤー選択＆段選択） -->
@@ -840,7 +840,7 @@
           <div class="text-3xl font-extrabold text-white" style="text-shadow:0 2px 0 rgba(0,0,0,0.2);">${d} のだん</div>
           <div class="text-right text-white font-extrabold leading-tight">
             <div class="text-[10px]">かくとくコイン</div>
-            <div class="text-lg">🪙 × 10</div>
+            <div class="text-lg">🪙 × 8〜20</div>
           </div>
         </div>
         <div class="grid grid-cols-3 gap-2">`;
@@ -1184,14 +1184,15 @@
       state.history.unshift(record);
       const coinEl = document.getElementById('res-coin');
       if (state.game.mode.startsWith('dan-')) {
-        state.coins[state.currentPlayer] = getCoins() + 10;
+        const earned = elapsedSec <= 25 ? 20 : elapsedSec <= 60 ? 12 : elapsedSec <= 90 ? 8 : 0;
+        state.coins[state.currentPlayer] = getCoins() + earned;
         if (state.game.danType) {
           if (!state.danClears[state.currentPlayer]) state.danClears[state.currentPlayer] = {};
           const key = `${state.game.mode.split('-')[1]}-${state.game.danType}`;
           state.danClears[state.currentPlayer][key] = (state.danClears[state.currentPlayer][key] || 0) + 1;
         }
         renderDanButtons();
-        coinEl.textContent = `🪙 コイン10まいゲット！（いま ${getCoins()}まい）`;
+        coinEl.textContent = earned > 0 ? `🪙 コイン${earned}まいゲット！（いま ${getCoins()}まい）` : `🪙 90秒以内でクリアするとコインがもらえるよ（いま ${getCoins()}まい）`;
         coinEl.classList.remove('hidden');
       } else {
         coinEl.classList.add('hidden');
