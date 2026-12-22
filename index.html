@@ -177,7 +177,7 @@
           </button>
           <button onclick="showChallenge()" class="btn-3d rounded-3xl bg-sky-500 hover:bg-sky-400 text-white border-4 border-white shadow-[0_6px_0_0_#0369a1] py-6 px-4">
             <div class="text-3xl sm:text-4xl font-extrabold">チャレンジ</div>
-            <div class="text-sm font-bold mt-2 opacity-90">＆ボーナス（1回コイン30まい）</div>
+            <div class="text-sm font-bold mt-2 opacity-90">クリアでコインがもらえる</div>
           </button>
           <button onclick="showBonus()" class="btn-3d rounded-3xl bg-violet-500 hover:bg-violet-400 text-white border-4 border-white shadow-[0_6px_0_0_#7c3aed] py-6 px-4 sm:col-span-2">
             <div class="text-3xl sm:text-4xl font-extrabold">🎁 ボーナスゲーム</div>
@@ -207,28 +207,24 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-3xl mx-auto">
           <button onclick="startChallenge('all81')" class="btn-3d rounded-3xl bg-red-400 hover:bg-red-300 text-white border-4 border-white shadow-[0_5px_0_0_#b91c1c] py-5 px-4 text-center">
             <div class="text-2xl sm:text-3xl font-extrabold">九九81チャレンジ</div>
-            <div class="text-sm font-bold mt-1 opacity-90">全81問タイムアタック　🪙30</div>
+            <div class="text-sm font-bold mt-1 opacity-90">全81問タイムアタック　コインがもらえる</div>
           </button>
           <button id="weak-mode-btn" onclick="startChallenge('weak')" class="btn-3d rounded-3xl bg-orange-400 hover:bg-orange-300 text-white border-4 border-white shadow-[0_5px_0_0_#c2410c] py-5 px-4 text-center disabled:opacity-50 disabled:cursor-not-allowed">
             <div class="text-2xl sm:text-3xl font-extrabold">苦手克服</div>
             <div id="weak-count-label" class="text-sm font-bold mt-1 opacity-90">まちがえた問題：0もん</div>
-            <div class="text-xs font-bold opacity-90">🪙30</div>
+            <div class="text-xs font-bold opacity-90">コインがもらえる</div>
           </button>
-          <div class="rounded-3xl bg-yellow-300 text-white border-4 border-white py-5 px-4 text-center opacity-80">
-            <div class="text-2xl sm:text-3xl font-extrabold">聞いて九九</div>
-            <div class="text-2xl mt-1">🔒 じゅんび中</div>
-          </div>
           <button onclick="startChallenge('array')" class="btn-3d rounded-3xl bg-green-400 hover:bg-green-300 text-white border-4 border-white shadow-[0_5px_0_0_#15803d] py-5 px-4 text-center">
             <div class="text-2xl sm:text-3xl font-extrabold">アレイ図九九</div>
-            <div class="text-sm font-bold mt-1 opacity-90">図を見て答えよう　🪙30</div>
+            <div class="text-sm font-bold mt-1 opacity-90">図を見て答えよう　コインがもらえる</div>
           </button>
           <button onclick="startChallenge('mushi')" class="btn-3d rounded-3xl bg-teal-300 hover:bg-teal-200 text-white border-4 border-white shadow-[0_5px_0_0_#0f766e] py-5 px-4 text-center">
             <div class="text-2xl sm:text-3xl font-extrabold">虫食い九九</div>
-            <div class="text-sm font-bold mt-1 opacity-90">かくれた数を当てよう　🪙30</div>
+            <div class="text-sm font-bold mt-1 opacity-90">かくれた数を当てよう　コインがもらえる</div>
           </button>
           <button onclick="startChallenge('kotae')" class="btn-3d rounded-3xl bg-blue-400 hover:bg-blue-300 text-white border-4 border-white shadow-[0_5px_0_0_#1d4ed8] py-5 px-4 text-center">
             <div class="text-2xl sm:text-3xl font-extrabold">答えから九九</div>
-            <div class="text-sm font-bold mt-1 opacity-90">答えになる式をえらぼう　🪙30</div>
+            <div class="text-sm font-bold mt-1 opacity-90">答えになる式をえらぼう　コインがもらえる</div>
           </button>
         </div>
         <div class="max-w-3xl mx-auto mt-8">
@@ -1069,14 +1065,6 @@ function resetAll_(data) {
         showToast('まちがえた問題がありません！', 'info');
         return;
       }
-      if (getCoins() < 30) {
-        showToast('コインがたりないよ。段のれんしゅうでコインをあつめよう！', 'info');
-        return;
-      }
-      state.coins[state.currentPlayer] = getCoins() - 30;
-      saveState();
-      saveUserData();
-      updateCoinUI();
       startGame(mode);
     }
 
@@ -1765,7 +1753,11 @@ function resetAll_(data) {
         coinEl.textContent = earned > 0 ? `🪙 コイン${earned}まいゲット！（いま ${getCoins()}まい）` : `🪙 90秒以内でクリアするとコインがもらえるよ（いま ${getCoins()}まい）`;
         coinEl.classList.remove('hidden');
       } else {
-        coinEl.classList.add('hidden');
+        // チャレンジは正解数に応じてコインが貯まる（10問ゲームは最大20まい、81問は最大30まい）
+        earned = total >= 81 ? Math.round(correct / total * 30) : correct * 2;
+        state.coins[state.currentPlayer] = getCoins() + earned;
+        coinEl.textContent = `🪙 コイン${earned}まいゲット！（いま ${getCoins()}まい）`;
+        coinEl.classList.remove('hidden');
       }
       saveState();
       updateCoinUI();
