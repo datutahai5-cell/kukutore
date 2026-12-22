@@ -227,6 +227,10 @@
             <div class="text-sm font-bold mt-1 opacity-90">答えになる式をえらぼう　🪙30</div>
           </button>
         </div>
+        <div class="max-w-3xl mx-auto mt-8">
+          <div class="title-text text-2xl sm:text-3xl font-extrabold text-center mb-3">🎁 ボーナス脳トレ</div>
+          <div id="bonus-list" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+        </div>
         <div class="text-center text-sm font-bold text-slate-600 mt-6">段のれんしゅうは、はやくクリアするほどコインがたくさんもらえるよ（90秒以内8まい・60秒以内12まい・25秒以内20まい）</div>
       </div>
 
@@ -461,6 +465,27 @@
 
     <!-- ==================== 3. スプレッドシート設定タブ ==================== -->
     <section id="view-settings" class="hidden space-y-5">
+      <!-- ボーナス脳トレ設定カード -->
+      <div class="bg-white rounded-3xl p-4 sm:p-6 shadow-sm border border-sky-100">
+        <h2 class="text-lg font-extrabold text-slate-800 flex items-center gap-2 mb-2">
+          <span class="w-8 h-8 rounded-full bg-violet-100 text-violet-600 flex items-center justify-center text-sm">🎁</span>
+          ボーナス脳トレ設定
+        </h2>
+        <p class="text-xs sm:text-sm text-slate-600 mb-4">
+          Canvaなどで作った脳トレのURLを登録すると、「チャレンジ＆ボーナス」画面にボタンが出ます。子どもはコイン30まいを使って遊べます（新しいタブで開きます）。<br>
+          ※ 登録はこの端末の中に保存されます。使う端末ごとに登録してください。
+        </p>
+        <div class="space-y-3 max-w-2xl">
+          <label class="block text-xs font-bold text-slate-700">脳トレの名前</label>
+          <input id="bonus-name-input" type="text" placeholder="例：まちがいさがし"
+            class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 focus:border-violet-400 focus:outline-none text-sm bg-slate-50 focus:bg-white transition">
+          <label class="block text-xs font-bold text-slate-700">脳トレのURL</label>
+          <input id="bonus-url-input" type="url" placeholder="https://www.canva.com/design/..."
+            class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 focus:border-violet-400 focus:outline-none text-sm font-mono bg-slate-50 focus:bg-white transition">
+          <button onclick="addBonus()" class="btn-3d px-5 py-2.5 rounded-2xl bg-violet-500 hover:bg-violet-400 text-white font-bold text-sm shadow-[0_3px_0_0_#7c3aed]">＋ 脳トレを追加</button>
+          <div id="bonus-settings-list" class="space-y-2 pt-2"></div>
+        </div>
+      </div>
       <!-- URL設定カード -->
       <div class="bg-white rounded-3xl p-4 sm:p-6 shadow-sm border border-sky-100">
         <h2 class="text-lg font-extrabold text-slate-800 flex items-center gap-2 mb-2">
@@ -691,7 +716,8 @@ function resetAll_(data) {
       HISTORY: 'kuku81_history_v1',
       GAS_URL: 'kuku81_gas_url_v1',
       COINS: 'kuku81_coins_v1',
-      DAN_CLEARS: 'kuku81_dan_clears_v1'
+      DAN_CLEARS: 'kuku81_dan_clears_v1',
+      BONUS: 'kuku81_bonus_v1'
     };
 
     let state = {
@@ -939,6 +965,78 @@ function resetAll_(data) {
       updateWeakCountUI();
     }
 
+    // ============================================================
+    // ボーナス脳トレ（先生が設定画面でURLを登録、コイン30まいで遊べる）
+    // ============================================================
+    function loadBonusList() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.BONUS) || '[]'); }
+      catch (e) { return []; }
+    }
+    function saveBonusList(list) {
+      localStorage.setItem(STORAGE_KEYS.BONUS, JSON.stringify(list));
+      renderBonusList(); renderBonusSettings();
+    }
+    function renderBonusList() {
+      const box = document.getElementById('bonus-list');
+      if (!box) return;
+      const list = loadBonusList();
+      box.innerHTML = '';
+      if (!list.length) {
+        box.innerHTML = '<div class="rounded-3xl bg-violet-300 text-white border-4 border-white py-5 px-4 text-center opacity-80 sm:col-span-2"><div class="text-2xl sm:text-3xl font-extrabold">脳トレ</div><div class="text-2xl mt-1">🔒 じゅんび中</div></div>';
+        return;
+      }
+      const colors = ['bg-violet-400 hover:bg-violet-300 shadow-[0_5px_0_0_#7c3aed]', 'bg-pink-400 hover:bg-pink-300 shadow-[0_5px_0_0_#be185d]', 'bg-indigo-400 hover:bg-indigo-300 shadow-[0_5px_0_0_#4338ca]', 'bg-fuchsia-400 hover:bg-fuchsia-300 shadow-[0_5px_0_0_#a21caf]'];
+      list.forEach((b, i) => {
+        const btn = document.createElement('button');
+        btn.className = `btn-3d rounded-3xl ${colors[i % colors.length]} text-white border-4 border-white py-5 px-4 text-center`;
+        btn.innerHTML = `<div class="text-2xl sm:text-3xl font-extrabold">🧠 ${b.name}</div><div class="text-sm font-bold mt-1 opacity-90">ボーナス脳トレ　🪙30</div>`;
+        btn.onclick = () => playBonus(i);
+        box.appendChild(btn);
+      });
+    }
+    function playBonus(i) {
+      const b = loadBonusList()[i];
+      if (!b) return;
+      if (getCoins() < 30) {
+        showToast('コインがたりないよ。段のれんしゅうでコインをあつめよう！', 'info');
+        return;
+      }
+      openModal(`🧠 ${b.name}`, 'コイン30まいを使って、ボーナス脳トレであそびますか？', () => {
+        state.coins[state.currentPlayer] = getCoins() - 30;
+        saveState(); saveUserData(); updateCoinUI();
+        window.open(b.url, '_blank');
+      }, 'あそぶ（🪙30）');
+    }
+    function renderBonusSettings() {
+      const box = document.getElementById('bonus-settings-list');
+      if (!box) return;
+      const list = loadBonusList();
+      box.innerHTML = list.length ? '' : '<div class="text-xs font-bold text-slate-400">まだ登録がありません。</div>';
+      list.forEach((b, i) => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2';
+        row.innerHTML = `<div class="flex-1 min-w-0"><div class="text-sm font-extrabold text-slate-700">🧠 ${b.name}</div><div class="text-xs text-slate-400 truncate">${b.url}</div></div>`;
+        const del = document.createElement('button');
+        del.className = 'px-3 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-600 font-bold text-xs';
+        del.textContent = '削除';
+        del.onclick = () => { const l = loadBonusList(); l.splice(i, 1); saveBonusList(l); };
+        row.appendChild(del);
+        box.appendChild(row);
+      });
+    }
+    function addBonus() {
+      const name = document.getElementById('bonus-name-input').value.trim();
+      const url = document.getElementById('bonus-url-input').value.trim();
+      if (!name || !url) { showToast('名前とURLの両方を入力してください', 'error'); return; }
+      if (!url.startsWith('https://')) { showToast('https:// から始まるURLを入力してください', 'error'); return; }
+      const list = loadBonusList();
+      list.push({ name, url });
+      saveBonusList(list);
+      document.getElementById('bonus-name-input').value = '';
+      document.getElementById('bonus-url-input').value = '';
+      showToast(`「${name}」を追加しました！`, 'success');
+    }
+
     function startChallenge(mode) {
       if (mode === 'weak' && getWeakQuestionsForCurrentPlayer().length === 0) {
         showToast('まちがえた問題がありません！', 'info');
@@ -1044,7 +1142,9 @@ function resetAll_(data) {
         renderHistoryView();
       } else if (tab === 'settings') {
         document.getElementById('gas-url-input').value = state.gasUrl;
+        renderBonusSettings();
       } else if (tab === 'play') {
+        renderBonusList();
         updateWeakCountUI();
         updateCoinUI();
       }
