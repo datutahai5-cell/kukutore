@@ -413,6 +413,17 @@
 
     <!-- ==================== 2. 履歴・記録ダッシュボードタブ ==================== -->
     <section id="view-history" class="hidden space-y-5">
+      <!-- ランキング -->
+      <div class="bg-white rounded-3xl p-4 sm:p-6 shadow-sm border border-sky-100">
+        <h2 class="text-lg font-extrabold text-slate-800 flex items-center gap-2 mb-4">
+          <span class="w-8 h-8 rounded-full bg-amber-100 text-amber-500 flex items-center justify-center text-sm">
+            <i class="fa-solid fa-trophy"></i>
+          </span>
+          ランキング
+        </h2>
+        <div id="ranking-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+      </div>
+
       <!-- プレイヤー別サマリーカード -->
       <div class="bg-white rounded-3xl p-4 sm:p-6 shadow-sm border border-sky-100">
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
@@ -422,9 +433,6 @@
             </span>
             プレイヤー別の取り組み状況（どれくらい）
           </h2>
-          <button onclick="exportCSV()" class="btn-3d px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white font-bold text-xs shadow-[0_3px_0_0_#059669] flex items-center gap-1.5">
-            <i class="fa-solid fa-file-csv"></i> CSVダウンロード
-          </button>
         </div>
 
         <div id="player-stats-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -446,9 +454,6 @@
             <select id="history-filter-player" onchange="renderHistoryView()" class="px-3 py-1.5 rounded-xl border-2 border-slate-200 text-xs font-bold bg-slate-50 focus:border-sky-400 focus:outline-none">
               <option value="ALL">すべてのプレイヤー</option>
             </select>
-            <button onclick="clearHistoryModal()" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold transition">
-              <i class="fa-solid fa-trash-can mr-1"></i>履歴消去
-            </button>
           </div>
         </div>
 
@@ -509,7 +514,7 @@
         </h2>
         <p class="text-xs sm:text-sm text-slate-600 mb-4">
           Google Apps Script (GAS) のWebアプリURLを保存すると、九九を1回クリアするたびに自動でスプレッドシートへ記録が追加されます。<br>
-          ※ URLが未設定でも、この端末の中（localStorage）に自動保存され、いつでもCSVダウンロードできます。
+          ※ URLが未設定でも、この端末の中（localStorage）に自動保存されます。
         </p>
 
         <div class="space-y-3 max-w-2xl">
@@ -1870,6 +1875,28 @@ function resetAll_(data) {
 
       const statsGrid = document.getElementById('player-stats-grid');
       const statsArr = Object.values(statsMap);
+      // ランキング（プレイ時間・正解数・正答率）
+      const medals = ['🥇', '🥈', '🥉'];
+      const rankCard = (title, sorted, fmt) => `
+        <div class="bg-amber-50/70 rounded-2xl p-4 border border-amber-100">
+          <div class="font-extrabold text-slate-800 mb-2">${title}</div>
+          ${sorted.length === 0 ? '<div class="text-sm text-slate-400 font-bold">まだデータがありません。</div>' :
+            sorted.slice(0, 10).map((s, i) => `
+            <div class="flex items-center justify-between py-1 ${i < 3 ? 'font-extrabold text-slate-800' : 'font-bold text-slate-600'}">
+              <span>${medals[i] || (i + 1) + '位'} ${escapeHtml(s.name)}</span>
+              <span class="tabular-nums">${fmt(s)}</span>
+            </div>`).join('')}
+        </div>`;
+      const byTime = [...statsArr].sort((a, b) => b.totalTime - a.totalTime);
+      const byCorrect = [...statsArr].sort((a, b) => b.totalCorrect - a.totalCorrect);
+      const byAcc = [...statsArr].filter(s => s.totalQ > 0)
+        .sort((a, b) => (b.totalCorrect / b.totalQ) - (a.totalCorrect / a.totalQ) || b.totalQ - a.totalQ);
+      document.getElementById('ranking-grid').innerHTML =
+        rankCard('⏱ プレイ時間ランキング', byTime, s => `${Math.floor(s.totalTime / 60)}分${Math.round(s.totalTime % 60)}秒`) +
+        rankCard('⭕ 正解数ランキング', byCorrect, s => `${s.totalCorrect}問`) +
+        rankCard('🎯 正答率ランキング', byAcc, s => `${Math.round((s.totalCorrect / s.totalQ) * 100)}%`);
+
+
       if (statsArr.length === 0) {
         statsGrid.innerHTML = `<div class="col-span-full text-sm text-slate-400 font-bold py-4 text-center">まだデータがありません。</div>`;
       } else {
@@ -1943,50 +1970,7 @@ function resetAll_(data) {
       }).join('');
     }
 
-    function exportCSV() {
-      if (state.history.length === 0) {
-        showToast('ダウンロードする履歴がありません', 'info');
-        return;
-      }
-      const headers = ['日時', 'プレイヤー', 'モード', '出題順', '正解数', '総問題数', '正答率(%)', 'タイム(秒)', '間違えた問題', 'シート送信'];
-      const lines = [headers.join(',')];
-      state.history.forEach(r => {
-        const vals = [
-          r.timestamp,
-          r.player,
-          r.mode,
-          r.order,
-          r.correct,
-          r.total,
-          r.accuracy,
-          r.timeSec,
-          (r.mistakes || []).join(' '),
-          r.syncStatus
-        ].map(v => `"${String(v).replace(/"/g, '""')}"`);
-        lines.push(vals.join(','));
-      });
-      // BOM付きUTF-8でExcelの文字化けを防止
-      const bom = '\uFEFF';
-      const blob = new Blob([bom + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `kuku81_history_${new Date().toISOString().slice(0, 10)}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast('CSVをダウンロードしました', 'success');
-    }
 
-    function clearHistoryModal() {
-      if (state.history.length === 0) return;
-      openModal('履歴をすべて消去しますか？', 'この端末内の履歴が消去されます（スプレッドシート側の記録は残ります）。', () => {
-        state.history = [];
-        saveState();
-        renderHistoryView();
-        updateWeakCountUI();
-        showToast('履歴を消去しました', 'info');
-      }, '消去する');
-    }
 
     // ============================================================
     // Googleスプレッドシート設定
