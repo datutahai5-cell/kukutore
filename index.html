@@ -419,7 +419,7 @@
           <span class="w-8 h-8 rounded-full bg-amber-100 text-amber-500 flex items-center justify-center text-sm">
             <i class="fa-solid fa-trophy"></i>
           </span>
-          ランキング
+          ランキング（直近30日間）
         </h2>
         <div id="ranking-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
       </div>
@@ -733,6 +733,7 @@ function resetAll_(data) {
       try {
         const h = JSON.parse(localStorage.getItem(STORAGE_KEYS.HISTORY));
         state.history = Array.isArray(h) ? h : [];
+        pruneHistory();
       } catch {
         state.history = [];
       }
@@ -750,6 +751,16 @@ function resetAll_(data) {
       } catch {
         state.danClears = {};
       }
+    }
+
+
+    // 履歴は直近30日間だけ残し、古いデータは削除する
+    function pruneHistory() {
+      const cutoff = Date.now() - 30 * 24 * 60 * 60 * 1000;
+      state.history = state.history.filter(r => {
+        const t = r.ts || Date.parse(String(r.timestamp).replace(/-/g, '/'));
+        return isNaN(t) || t >= cutoff;
+      });
     }
 
     function saveState() {
@@ -1665,6 +1676,7 @@ function resetAll_(data) {
       const record = {
         id: Date.now().toString(),
         timestamp: new Date().toLocaleString('ja-JP'),
+        ts: Date.now(),
         player: state.currentPlayer,
         mode: state.game.modeLabel,
         order: orderText,
@@ -1791,6 +1803,7 @@ function resetAll_(data) {
     // ============================================================
 
     function renderHistoryView() {
+      pruneHistory();
       // 1. プレイヤー別集計カード
       const statsMap = {};
       state.history.forEach(r => {
