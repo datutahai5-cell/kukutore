@@ -1564,7 +1564,7 @@ function resetAll_(data) {
       const card = document.getElementById('question-card');
 
       if (userAns === correctAns) {
-        g.correctCount++;
+        if (!g.currentWrong) g.correctCount++; // 1回目で正解した数だけ数える
         content.innerHTML = `<div class="text-emerald-500 text-8xl font-extrabold leading-none">○</div>`;
         overlay.classList.remove('hidden');
         setTimeout(() => {
@@ -1574,6 +1574,7 @@ function resetAll_(data) {
       } else {
         const key = `${q.a}×${q.b}`;
         if (!g.mistakes.includes(key)) g.mistakes.push(key);
+        g.currentWrong = true;
         g.wrongCount = (g.wrongCount || 0) + 1;
         g.life = Math.max(0, g.life - 1);
         renderHearts();
@@ -1603,6 +1604,7 @@ function resetAll_(data) {
     function nextQuestion() {
       const g = state.game;
       g.currentIndex++;
+      g.currentWrong = false;
       g.inputStr = '';
       g.isLocked = false;
 
