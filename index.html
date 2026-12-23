@@ -424,61 +424,6 @@
         <div id="ranking-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
       </div>
 
-      <!-- プレイヤー別サマリーカード -->
-      <div class="bg-white rounded-3xl p-4 sm:p-6 shadow-sm border border-sky-100">
-        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <h2 class="text-lg font-extrabold text-slate-800 flex items-center gap-2">
-            <span class="w-8 h-8 rounded-full bg-sky-100 text-sky-500 flex items-center justify-center text-sm">
-              <i class="fa-solid fa-users"></i>
-            </span>
-            プレイヤー別の取り組み状況（どれくらい）
-          </h2>
-        </div>
-
-        <div id="player-stats-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          <!-- JSで集計カードを描画 -->
-        </div>
-      </div>
-
-      <!-- 全プレイ履歴テーブル -->
-      <div class="bg-white rounded-3xl p-4 sm:p-6 shadow-sm border border-sky-100">
-        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <h2 class="text-lg font-extrabold text-slate-800 flex items-center gap-2">
-            <span class="w-8 h-8 rounded-full bg-emerald-100 text-emerald-500 flex items-center justify-center text-sm">
-              <i class="fa-solid fa-clock-rotate-left"></i>
-            </span>
-            プレイ履歴いちらん
-          </h2>
-
-          <div class="flex items-center gap-2">
-            <select id="history-filter-player" onchange="renderHistoryView()" class="px-3 py-1.5 rounded-xl border-2 border-slate-200 text-xs font-bold bg-slate-50 focus:border-sky-400 focus:outline-none">
-              <option value="ALL">すべてのプレイヤー</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse min-w-[640px]">
-            <thead>
-              <tr class="border-b-2 border-slate-100 text-xs font-bold text-slate-500">
-                <th class="py-2.5 px-3">日時</th>
-                <th class="py-2.5 px-3">プレイヤー</th>
-                <th class="py-2.5 px-3">モード</th>
-                <th class="py-2.5 px-3 text-right">正解数</th>
-                <th class="py-2.5 px-3 text-right">正答率</th>
-                <th class="py-2.5 px-3 text-right">タイム</th>
-                <th class="py-2.5 px-3 text-center">シート送信</th>
-              </tr>
-            </thead>
-            <tbody id="history-table-body" class="text-sm font-medium divide-y divide-slate-100">
-              <!-- JSで行を描画 -->
-            </tbody>
-          </table>
-        </div>
-        <div id="history-empty" class="hidden py-10 text-center text-slate-400 text-sm font-bold">
-          まだプレイ履歴がありません。「チャレンジ」タブから遊んでみましょう！
-        </div>
-      </div>
     </section>
 
     <!-- ==================== 3. スプレッドシート設定タブ ==================== -->
@@ -1158,7 +1103,6 @@ function resetAll_(data) {
       });
 
       if (tab === 'history') {
-        updateHistoryFilterOptions();
         renderHistoryView();
       } else if (tab === 'settings') {
         document.getElementById('gas-url-input').value = state.gasUrl;
@@ -1843,14 +1787,6 @@ function resetAll_(data) {
     // ============================================================
     // 履歴・集計ダッシュボード
     // ============================================================
-    function updateHistoryFilterOptions() {
-      const sel = document.getElementById('history-filter-player');
-      const currentVal = sel.value;
-      const names = Array.from(new Set([...state.players, ...state.history.map(r => r.player)]));
-      sel.innerHTML = `<option value="ALL">すべてのプレイヤー</option>` +
-        names.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
-      if (names.includes(currentVal)) sel.value = currentVal;
-    }
 
     function renderHistoryView() {
       // 1. プレイヤー別集計カード
@@ -1873,104 +1809,7 @@ function resetAll_(data) {
         s.totalTime += r.timeSec;
       });
 
-      const statsGrid = document.getElementById('player-stats-grid');
-      const statsArr = Object.values(statsMap);
-      // ランキング（プレイ時間・正解数・正答率）
-      const medals = ['🥇', '🥈', '🥉'];
-      const rankCard = (title, sorted, fmt) => `
-        <div class="bg-amber-50/70 rounded-2xl p-4 border border-amber-100">
-          <div class="font-extrabold text-slate-800 mb-2">${title}</div>
-          ${sorted.length === 0 ? '<div class="text-sm text-slate-400 font-bold">まだデータがありません。</div>' :
-            sorted.slice(0, 10).map((s, i) => `
-            <div class="flex items-center justify-between py-1 ${i < 3 ? 'font-extrabold text-slate-800' : 'font-bold text-slate-600'}">
-              <span>${medals[i] || (i + 1) + '位'} ${escapeHtml(s.name)}</span>
-              <span class="tabular-nums">${fmt(s)}</span>
-            </div>`).join('')}
-        </div>`;
-      const byTime = [...statsArr].sort((a, b) => b.totalTime - a.totalTime);
-      const byCorrect = [...statsArr].sort((a, b) => b.totalCorrect - a.totalCorrect);
-      const byAcc = [...statsArr].filter(s => s.totalQ > 0)
-        .sort((a, b) => (b.totalCorrect / b.totalQ) - (a.totalCorrect / a.totalQ) || b.totalQ - a.totalQ);
-      document.getElementById('ranking-grid').innerHTML =
-        rankCard('⏱ プレイ時間ランキング', byTime, s => `${Math.floor(s.totalTime / 60)}分${Math.round(s.totalTime % 60)}秒`) +
-        rankCard('⭕ 正解数ランキング', byCorrect, s => `${s.totalCorrect}問`) +
-        rankCard('🎯 正答率ランキング', byAcc, s => `${Math.round((s.totalCorrect / s.totalQ) * 100)}%`);
-
-
-      if (statsArr.length === 0) {
-        statsGrid.innerHTML = `<div class="col-span-full text-sm text-slate-400 font-bold py-4 text-center">まだデータがありません。</div>`;
-      } else {
-        statsGrid.innerHTML = statsArr.map(s => {
-          const avgAcc = s.totalQ > 0 ? Math.round((s.totalCorrect / s.totalQ) * 100) : 0;
-          const totalMin = Math.floor(s.totalTime / 60);
-          const totalSec = Math.round(s.totalTime % 60);
-          return `
-            <div class="bg-sky-50/70 rounded-2xl p-4 border border-sky-100 space-y-2.5">
-              <div class="flex items-center justify-between">
-                <div class="font-extrabold text-slate-800 flex items-center gap-2">
-                  <span class="w-7 h-7 rounded-full bg-amber-400 text-white text-xs flex items-center justify-center"><i class="fa-solid fa-star"></i></span>
-                  ${escapeHtml(s.name)}
-                </div>
-                <span class="text-[11px] font-bold text-slate-500">${escapeHtml(s.lastDate.split(' ')[0])}</span>
-              </div>
-              <div class="grid grid-cols-2 gap-2 text-xs">
-                <div class="bg-white rounded-xl p-2 border border-sky-100">
-                  <div class="text-slate-400 font-bold">チャレンジ回数</div>
-                  <div class="text-base font-extrabold text-slate-800">${s.plays}回</div>
-                </div>
-                <div class="bg-white rounded-xl p-2 border border-sky-100">
-                  <div class="text-slate-400 font-bold">合計問題数</div>
-                  <div class="text-base font-extrabold text-sky-600">${s.totalQ}問</div>
-                </div>
-                <div class="bg-white rounded-xl p-2 border border-sky-100">
-                  <div class="text-slate-400 font-bold">平均正答率</div>
-                  <div class="text-base font-extrabold text-emerald-600">${avgAcc}%</div>
-                </div>
-                <div class="bg-white rounded-xl p-2 border border-sky-100">
-                  <div class="text-slate-400 font-bold">合計時間</div>
-                  <div class="text-base font-extrabold text-slate-800">${totalMin}分${totalSec}秒</div>
-                </div>
-              </div>
-            </div>
-          `;
-        }).join('');
-      }
-
-      // 2. 履歴テーブル
-      const filter = document.getElementById('history-filter-player').value;
-      const rows = filter === 'ALL' ? state.history : state.history.filter(r => r.player === filter);
-      const tbody = document.getElementById('history-table-body');
-      const empty = document.getElementById('history-empty');
-
-      if (rows.length === 0) {
-        tbody.innerHTML = '';
-        empty.classList.remove('hidden');
-        return;
-      }
-      empty.classList.add('hidden');
-
-      tbody.innerHTML = rows.map(r => {
-        const badgeMap = {
-          sent: `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[11px] font-bold">送信済</span>`,
-          error: `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[11px] font-bold">失敗</span>`,
-          local: `<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[11px] font-bold">端末のみ</span>`,
-          pending: `<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-600 text-[11px] font-bold">送信中</span>`
-        };
-        return `
-          <tr class="hover:bg-sky-50/50 transition">
-            <td class="py-2.5 px-3 text-xs text-slate-500 whitespace-nowrap">${escapeHtml(r.timestamp)}</td>
-            <td class="py-2.5 px-3 font-bold text-slate-800 whitespace-nowrap">${escapeHtml(r.player)}</td>
-            <td class="py-2.5 px-3 text-xs font-bold text-slate-600 whitespace-nowrap">${escapeHtml(r.mode)} <span class="text-slate-400">(${escapeHtml(r.order)})</span></td>
-            <td class="py-2.5 px-3 text-right font-bold tabular-nums whitespace-nowrap">${r.correct}/${r.total}</td>
-            <td class="py-2.5 px-3 text-right font-extrabold tabular-nums whitespace-nowrap ${r.accuracy === 100 ? 'text-emerald-600' : 'text-slate-700'}">${r.accuracy}%</td>
-            <td class="py-2.5 px-3 text-right font-bold tabular-nums whitespace-nowrap">${formatTime(r.timeSec)}</td>
-            <td class="py-2.5 px-3 text-center whitespace-nowrap">${badgeMap[r.syncStatus] || badgeMap.local}</td>
-          </tr>
-        `;
-      }).join('');
     }
-
-
 
     // ============================================================
     // Googleスプレッドシート設定
