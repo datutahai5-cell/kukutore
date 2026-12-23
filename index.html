@@ -900,7 +900,11 @@ function resetAll_(data) {
         stats: state.stats[key] || { plays: 0, totalTime: 0 },
         bests: state.bests[key] || {},
         weak: state.weak[key] || [],
+        // 履歴は必要な項目だけに軽くして保存（300回分でもセルの上限に収まるように）
         history: state.history.filter(h => h.player === key).slice(0, 300)
+          .map(h => ({ ts: h.ts || Date.parse(String(h.timestamp).replace(/-/g, '/')) || Date.now(),
+                       mode: h.mode, order: h.order, correct: h.correct, total: h.total,
+                       timeSec: h.timeSec, mistakes: h.mistakes || [] }))
       };
       const payload = { action: 'save', number: state.loginNumber, pin: state.loginPin, data };
       const trySave = (attempt) => {
