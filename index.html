@@ -188,7 +188,7 @@
             </button>
           </div>
           <div class="bg-white/90 rounded-3xl p-5 shadow-md text-left">
-            <div class="font-extrabold text-slate-800 text-center text-2xl mb-3">🏆 ランキング（直近15日間）</div>
+            <div class="font-extrabold text-slate-800 text-center text-2xl mb-3">🏆 ランキング（<span class="ranking-range"></span>）</div>
             <div id="top-ranking-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
           </div>
         </div>
@@ -427,7 +427,7 @@
           <span class="w-8 h-8 rounded-full bg-amber-100 text-amber-500 flex items-center justify-center text-sm">
             <i class="fa-solid fa-trophy"></i>
           </span>
-          ランキング（直近15日間）
+          ランキング（<span class="ranking-range"></span>）
         </h2>
         <div id="ranking-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
       </div>
@@ -926,7 +926,19 @@ function resetAll_(data) {
     }
 
 
+
+    function rankingRangeText() {
+      const fmt = d => `${d.getMonth() + 1}月${d.getDate()}日`;
+      const end = new Date();
+      const start = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000);
+      return `${fmt(start)}〜${fmt(end)}`;
+    }
+    function updateRankingRange() {
+      document.querySelectorAll('.ranking-range').forEach(el => { el.textContent = rankingRangeText(); });
+    }
+
     function renderTopRanking() {
+      updateRankingRange();
       pruneHistory();
       const statsMap = {};
       state.history.forEach(r => {
@@ -1846,6 +1858,7 @@ function resetAll_(data) {
 
     function renderHistoryView() {
       pruneHistory();
+      updateRankingRange();
       // 1. プレイヤー別集計カード
       const statsMap = {};
       state.history.forEach(r => {
