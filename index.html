@@ -419,7 +419,7 @@
           <span class="w-8 h-8 rounded-full bg-amber-100 text-amber-500 flex items-center justify-center text-sm">
             <i class="fa-solid fa-trophy"></i>
           </span>
-          ランキング（直近30日間）
+          ランキング（直近15日間）
         </h2>
         <div id="ranking-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
       </div>
@@ -754,9 +754,9 @@ function resetAll_(data) {
     }
 
 
-    // 履歴は直近30日間だけ残し、古いデータは削除する
+    // 履歴は直近15日間だけ残し、古いデータは削除する
     function pruneHistory() {
-      const cutoff = Date.now() - 30 * 24 * 60 * 60 * 1000;
+      const cutoff = Date.now() - 15 * 24 * 60 * 60 * 1000;
       state.history = state.history.filter(r => {
         const t = r.ts || Date.parse(String(r.timestamp).replace(/-/g, '/'));
         return isNaN(t) || t >= cutoff;
@@ -900,7 +900,7 @@ function resetAll_(data) {
         stats: state.stats[key] || { plays: 0, totalTime: 0 },
         bests: state.bests[key] || {},
         weak: state.weak[key] || [],
-        history: state.history.filter(h => h.player === key).slice(0, 50)
+        history: state.history.filter(h => h.player === key).slice(0, 300)
       };
       const payload = { action: 'save', number: state.loginNumber, pin: state.loginPin, data };
       const trySave = (attempt) => {
