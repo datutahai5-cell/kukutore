@@ -1808,7 +1808,24 @@ function resetAll_(data) {
         s.totalCorrect += r.correct;
         s.totalTime += r.timeSec;
       });
-
+      const statsArr = Object.values(statsMap);
+      const medals = ['🥇', '🥈', '🥉'];
+      const rankCard = (title, sorted, fmt) => `
+        <div class="bg-amber-50/70 rounded-2xl p-4 border border-amber-100">
+          <div class="font-extrabold text-slate-800 mb-2">${title}</div>
+          ${sorted.length === 0 ? '<div class="text-sm text-slate-400 font-bold">まだデータがありません。</div>' :
+            sorted.slice(0, 10).map((s, i) => `
+            <div class="flex items-center justify-between py-1 ${i < 3 ? 'font-extrabold text-slate-800' : 'font-bold text-slate-600'}">
+              <span>${medals[i] || (i + 1) + '位'} ${escapeHtml(s.name)}</span>
+              <span class="tabular-nums">${fmt(s)}</span>
+            </div>`).join('')}
+        </div>`;
+      const byCorrect = [...statsArr].sort((a, b) => b.totalCorrect - a.totalCorrect);
+      const byAcc = [...statsArr].filter(s => s.totalQ > 0)
+        .sort((a, b) => (b.totalCorrect / b.totalQ) - (a.totalCorrect / a.totalQ) || b.totalQ - a.totalQ);
+      document.getElementById('ranking-grid').innerHTML =
+        rankCard('⭕ 正解数ランキング', byCorrect, s => `${s.totalCorrect}問`) +
+        rankCard('🎯 正答率ランキング', byAcc, s => `${Math.round((s.totalCorrect / s.totalQ) * 100)}%`);
     }
 
     // ============================================================
