@@ -183,7 +183,7 @@
               <div class="text-sm font-bold mt-2 opacity-90">クリアでコインがもらえる</div>
             </button>
             <button onclick="showBonus()" class="btn-3d flex-1 rounded-3xl bg-violet-500 hover:bg-violet-400 text-white border-4 border-white shadow-[0_6px_0_0_#7c3aed] py-6 px-4">
-              <div class="text-3xl sm:text-4xl font-extrabold">🎁 ボーナスゲーム</div>
+              <div class="text-2xl sm:text-3xl font-extrabold whitespace-nowrap">🎁 ボーナスゲーム</div>
               <div class="text-sm font-bold mt-2 opacity-90">脳トレであそぼう（1回コイン30まい）</div>
             </button>
           </div>
@@ -211,7 +211,7 @@
           </button>
           <div class="font-extrabold text-slate-700 bg-white px-3 py-1 rounded-xl shadow-sm border border-slate-200 text-sm">🪙 × <span class="coin-count">0</span></div>
         </div>
-        <div class="title-text text-4xl sm:text-6xl font-extrabold text-center mb-6">ボーナス</div>
+        <div class="title-text text-4xl sm:text-6xl font-extrabold text-center mb-6">チャレンジ</div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-3xl mx-auto">
           <button onclick="startChallenge('all81')" class="btn-3d rounded-3xl bg-red-400 hover:bg-red-300 text-white border-4 border-white shadow-[0_5px_0_0_#b91c1c] py-5 px-4 text-center">
             <div class="text-2xl sm:text-3xl font-extrabold">九九81チャレンジ</div>
@@ -1794,7 +1794,7 @@ function resetAll_(data) {
       document.getElementById('res-earned').textContent = earned;
       document.getElementById('res-record').classList.toggle('hidden', !isNewRecord);
       const isDan = state.game.mode.startsWith('dan-');
-      document.getElementById('res-mode-big').textContent = isDan ? '九九れんしゅう' : 'ボーナス';
+      document.getElementById('res-mode-big').textContent = isDan ? '九九れんしゅう' : 'チャレンジ';
       document.getElementById('res-mode-sub').textContent = record.mode;
       document.getElementById('res-goals').style.display = isDan ? '' : 'none';
       [[90, 'goal-90'], [60, 'goal-60'], [25, 'goal-25']].forEach(([limit, id]) => {
