@@ -211,7 +211,7 @@
           </button>
           <div class="font-extrabold text-slate-700 bg-white px-3 py-1 rounded-xl shadow-sm border border-slate-200 text-sm">🪙 × <span class="coin-count">0</span></div>
         </div>
-        <div class="title-text text-4xl sm:text-6xl font-extrabold text-center mb-6">チャレンジ＆ボーナス</div>
+        <div class="title-text text-4xl sm:text-6xl font-extrabold text-center mb-6">ボーナス</div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-3xl mx-auto">
           <button onclick="startChallenge('all81')" class="btn-3d rounded-3xl bg-red-400 hover:bg-red-300 text-white border-4 border-white shadow-[0_5px_0_0_#b91c1c] py-5 px-4 text-center">
             <div class="text-2xl sm:text-3xl font-extrabold">九九81チャレンジ</div>
@@ -234,10 +234,6 @@
             <div class="text-2xl sm:text-3xl font-extrabold">答えから九九</div>
             <div class="text-sm font-bold mt-1 opacity-90">答えになる式をえらぼう　コインがもらえる</div>
           </button>
-        </div>
-        <div class="max-w-3xl mx-auto mt-8">
-          <div class="title-text text-2xl sm:text-3xl font-extrabold text-center mb-3">🎁 ボーナス脳トレ</div>
-          <div class="bonus-list-box grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
         </div>
         <div class="text-center text-sm font-bold text-slate-600 mt-6">段のれんしゅうは、はやくクリアするほどコインがたくさんもらえるよ（90秒以内8まい・60秒以内12まい・25秒以内20まい）。さがりとランダムはコイン2倍！</div>
       </div>
@@ -443,7 +439,7 @@
           ボーナス脳トレ設定
         </h2>
         <p class="text-xs sm:text-sm text-slate-600 mb-4">
-          Canvaなどで作った脳トレのURLを登録すると、「チャレンジ＆ボーナス」画面にボタンが出ます。子どもはコイン30まいを使って遊べます（新しいタブで開きます）。<br>
+          Canvaなどで作った脳トレのURLを登録すると、「ボーナスゲーム」画面にボタンが出ます。子どもはコイン30まいを使って遊べます（新しいタブで開きます）。<br>
           ※ 登録はこの端末の中に保存されます。使う端末ごとに登録してください。
         </p>
         <div class="space-y-3 max-w-2xl">
@@ -1798,7 +1794,7 @@ function resetAll_(data) {
       document.getElementById('res-earned').textContent = earned;
       document.getElementById('res-record').classList.toggle('hidden', !isNewRecord);
       const isDan = state.game.mode.startsWith('dan-');
-      document.getElementById('res-mode-big').textContent = isDan ? '九九れんしゅう' : 'チャレンジ＆ボーナス';
+      document.getElementById('res-mode-big').textContent = isDan ? '九九れんしゅう' : 'ボーナス';
       document.getElementById('res-mode-sub').textContent = record.mode;
       document.getElementById('res-goals').style.display = isDan ? '' : 'none';
       [[90, 'goal-90'], [60, 'goal-60'], [25, 'goal-25']].forEach(([limit, id]) => {
