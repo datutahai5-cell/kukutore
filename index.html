@@ -239,7 +239,7 @@
           <div class="title-text text-2xl sm:text-3xl font-extrabold text-center mb-3">🎁 ボーナス脳トレ</div>
           <div class="bonus-list-box grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
         </div>
-        <div class="text-center text-sm font-bold text-slate-600 mt-6">段のれんしゅうは、はやくクリアするほどコインがたくさんもらえるよ（90秒以内8まい・60秒以内12まい・25秒以内20まい）</div>
+        <div class="text-center text-sm font-bold text-slate-600 mt-6">段のれんしゅうは、はやくクリアするほどコインがたくさんもらえるよ（90秒以内8まい・60秒以内12まい・25秒以内20まい）。さがりとランダムはコイン2倍！</div>
       </div>
 
       <!-- 1-A2. ボーナスゲーム画面 -->
@@ -1765,6 +1765,7 @@ function resetAll_(data) {
       let earned = 0;
       if (state.game.mode.startsWith('dan-')) {
         earned = elapsedSec <= 25 ? 20 : elapsedSec <= 60 ? 12 : elapsedSec <= 90 ? 8 : 0;
+        if (state.game.danType === 'kudari' || state.game.danType === 'barabara') earned *= 2;
         state.coins[state.currentPlayer] = getCoins() + earned;
         if (state.game.danType) {
           if (!state.danClears[state.currentPlayer]) state.danClears[state.currentPlayer] = {};
